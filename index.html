@@ -1,0 +1,2002 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تحدي الذاكرة البرمجي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=Caveat:wght@600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================= TOKENS ============================= */
+:root{
+  --ink:#161B22;
+  --ink-soft:#232B36;
+  --paper:#FBF7EE;
+  --paper-dim:#F1ECDE;
+  --chalk:#EDEAE0;
+  --teal:#1F9E93;
+  --teal-dim:#15746c;
+  --coral:#FF6857;
+  --amber:#FFB238;
+  --violet:#8C7AE6;
+  --green:#33B679;
+  --muted:#8992A0;
+  --muted-dark:#525C6B;
+  --frame:#A9784F;
+  --frame-dark:#805A38;
+  --focus:#FFD166;
+  --radius-lg:24px;
+  --radius-md:14px;
+  --radius-sm:8px;
+  --shadow-soft:0 20px 60px -20px rgba(10,14,20,0.55);
+  --font-display:'Fredoka', system-ui, sans-serif;
+  --font-body:'Inter', system-ui, sans-serif;
+  --font-mono:'JetBrains Mono', monospace;
+  --font-hand:'Caveat', cursive;
+}
+
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0;
+  background:
+    radial-gradient(1200px 800px at 10% -10%, rgba(140,122,230,0.16), transparent 60%),
+    radial-gradient(1000px 700px at 100% 110%, rgba(31,158,147,0.18), transparent 55%),
+    var(--ink);
+  color:var(--paper);
+  font-family:var(--font-body);
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+:focus-visible{outline:3px solid var(--focus); outline-offset:3px; border-radius:6px;}
+button{font-family:inherit; cursor:pointer;}
+h1,h2,h3{font-family:var(--font-display); margin:0;}
+p{margin:0;}
+
+/* ============================= APP SHELL ============================= */
+#app{
+  position:relative;
+  width:100vw;
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+}
+
+.slides-container{
+  position:relative;
+  flex:1 1 auto;
+  overflow:hidden;
+}
+
+.slide{
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  padding:clamp(20px,4vh,56px) clamp(24px,6vw,96px);
+  opacity:0;
+  transform:translateY(24px) scale(0.985);
+  pointer-events:none;
+  transition:opacity .5s cubic-bezier(.22,.61,.36,1), transform .5s cubic-bezier(.22,.61,.36,1);
+  overflow-y:auto;
+}
+.slide.active{
+  opacity:1;
+  transform:translateY(0) scale(1);
+  pointer-events:auto;
+}
+.slide::-webkit-scrollbar{width:8px;}
+.slide::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.15); border-radius:8px;}
+
+.slide-eyebrow{
+  font-family:var(--font-mono);
+  letter-spacing:0.14em;
+  text-transform:uppercase;
+  font-size:13px;
+  color:var(--teal);
+  font-weight:600;
+  margin-bottom:10px;
+}
+.slide-title{
+  font-size:clamp(28px,4.4vw,54px);
+  font-weight:700;
+  line-height:1.05;
+  color:var(--paper);
+  margin-bottom:6px;
+}
+.slide-subtitle{
+  font-size:clamp(15px,1.5vw,20px);
+  color:var(--muted);
+  font-weight:500;
+  max-width:900px;
+  line-height:1.5;
+}
+.slide-body{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  margin-top:clamp(14px,2.4vh,28px);
+  min-height:0;
+}
+
+/* ============================= TOP BAR ============================= */
+.top-bar{
+  position:absolute;
+  top:18px;
+  left:0;
+  right:0;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 clamp(24px,6vw,96px);
+  z-index:50;
+  pointer-events:none;
+}
+.top-bar > *{pointer-events:auto;}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-family:var(--font-display);
+  font-weight:600;
+  font-size:14px;
+  color:var(--muted);
+  letter-spacing:0.02em;
+}
+.brand .dot{width:8px;height:8px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px rgba(255,104,87,0.18);}
+.progress-pill{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.08);
+  padding:8px 16px;
+  border-radius:999px;
+  font-family:var(--font-mono);
+  font-size:13px;
+  color:var(--paper);
+  backdrop-filter:blur(6px);
+}
+.progress-track{
+  width:120px;
+  height:5px;
+  background:rgba(255,255,255,0.12);
+  border-radius:6px;
+  overflow:hidden;
+}
+.progress-fill{
+  height:100%;
+  background:linear-gradient(90deg, var(--teal), var(--violet));
+  border-radius:6px;
+  transition:width .5s cubic-bezier(.22,.61,.36,1);
+}
+
+/* ============================= TEACHER BAR ============================= */
+.teacher-bar{
+  position:relative;
+  z-index:50;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  padding:10px 18px;
+  background:rgba(10,13,18,0.72);
+  border-top:1px solid rgba(255,255,255,0.07);
+  backdrop-filter:blur(10px);
+  flex-wrap:wrap;
+}
+.tbtn{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  background:transparent;
+  border:1px solid rgba(255,255,255,0.09);
+  color:var(--muted);
+  font-size:12.5px;
+  font-weight:600;
+  padding:8px 13px;
+  border-radius:10px;
+  transition:all .18s ease;
+  white-space:nowrap;
+}
+.tbtn:hover{background:rgba(255,255,255,0.08); color:var(--paper); border-color:rgba(255,255,255,0.18);}
+.tbtn.primary{background:var(--teal); color:#062723; border-color:var(--teal);}
+.tbtn.primary:hover{background:var(--teal-dim); border-color:var(--teal-dim); color:#eafffb;}
+.tbtn[disabled]{opacity:0.3; pointer-events:none;}
+.tbtn.active-toggle{color:var(--amber); border-color:rgba(255,178,56,0.4); background:rgba(255,178,56,0.08);}
+.tbtn svg{width:14px;height:14px;flex:none;}
+.tbar-sep{width:1px;height:22px;background:rgba(255,255,255,0.1);margin:0 4px;}
+
+/* ============================= GENERIC BUTTONS ============================= */
+.btn{
+  font-family:var(--font-display);
+  font-weight:600;
+  font-size:16px;
+  border:none;
+  padding:16px 30px;
+  border-radius:14px;
+  color:#0A2320;
+  background:var(--teal);
+  box-shadow:0 10px 30px -10px rgba(31,158,147,0.55);
+  transition:transform .18s ease, box-shadow .18s ease, background .18s ease;
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+}
+.btn:hover{transform:translateY(-2px); box-shadow:0 16px 36px -12px rgba(31,158,147,0.65);}
+.btn:active{transform:translateY(0px) scale(0.98);}
+.btn.coral{background:var(--coral); color:#3A0D08; box-shadow:0 10px 30px -10px rgba(255,104,87,0.5);}
+.btn.violet{background:var(--violet); color:#1c1240; box-shadow:0 10px 30px -10px rgba(140,122,230,0.5);}
+.btn.amber{background:var(--amber); color:#3a2400; box-shadow:0 10px 30px -10px rgba(255,178,56,0.5);}
+.btn.ghost{background:transparent; color:var(--paper); border:1.5px solid rgba(255,255,255,0.25); box-shadow:none;}
+.btn.ghost:hover{border-color:rgba(255,255,255,0.5); background:rgba(255,255,255,0.05);}
+.btn[disabled]{opacity:0.35; pointer-events:none;}
+.btn-row{display:flex; gap:14px; flex-wrap:wrap; align-items:center;}
+
+/* ============================= CARD PRIMITIVE ============================= */
+.card{
+  background:var(--ink-soft);
+  border:1px solid rgba(255,255,255,0.06);
+  border-radius:var(--radius-lg);
+  padding:clamp(18px,2.4vw,30px);
+}
+
+/* ============================= SLIDE 0: TITLE ============================= */
+#slide-0{align-items:center; justify-content:center; text-align:center; padding-top:0;}
+.title-scene{
+  position:relative;
+  width:100%;
+  max-width:1000px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:22px;
+}
+.floating-tokens{position:absolute; inset:-60px; pointer-events:none; z-index:0;}
+.ftoken{
+  position:absolute;
+  font-family:var(--font-mono);
+  font-weight:600;
+  color:rgba(255,255,255,0.09);
+  font-size:clamp(20px,3vw,40px);
+  animation:floaty 9s ease-in-out infinite;
+}
+@keyframes floaty{
+  0%,100%{transform:translateY(0px) rotate(0deg);}
+  50%{transform:translateY(-22px) rotate(-4deg);}
+}
+.title-kicker{
+  font-family:var(--font-mono);
+  color:var(--teal);
+  letter-spacing:0.22em;
+  text-transform:uppercase;
+  font-size:14px;
+  font-weight:600;
+  z-index:1;
+}
+.title-main{
+  font-size:clamp(40px,7.2vw,96px);
+  font-weight:700;
+  line-height:1.02;
+  z-index:1;
+  background:linear-gradient(100deg, #FBF7EE 30%, #cfeae7 60%, #FBF7EE 90%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+.title-sub{
+  font-size:clamp(18px,2.4vw,28px);
+  color:var(--muted);
+  font-weight:500;
+  z-index:1;
+}
+.title-code-strip{
+  z-index:1;
+  font-family:var(--font-mono);
+  font-size:clamp(13px,1.4vw,17px);
+  background:rgba(255,255,255,0.05);
+  border:1px solid rgba(255,255,255,0.09);
+  padding:14px 22px;
+  border-radius:12px;
+  color:#B7E9E3;
+  display:flex;
+  gap:10px;
+  align-items:center;
+}
+.blink-cursor{display:inline-block; width:9px; height:1.1em; background:var(--coral); animation:blink 1s steps(1) infinite; vertical-align:text-bottom;}
+@keyframes blink{50%{opacity:0;}}
+
+/* ============================= SLIDE 1: MISSION ============================= */
+.mission-grid{
+  display:grid;
+  grid-template-columns:repeat(5, 1fr);
+  gap:16px;
+  margin-top:8px;
+}
+.mission-card{
+  background:var(--ink-soft);
+  border:1px solid rgba(255,255,255,0.07);
+  border-radius:var(--radius-lg);
+  padding:22px 18px;
+  cursor:pointer;
+  transition:transform .22s ease, border-color .22s ease, background .22s ease;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  min-height:210px;
+}
+.mission-card:hover{transform:translateY(-6px); border-color:rgba(255,255,255,0.18);}
+.mission-card.revealed{background:linear-gradient(165deg, rgba(31,158,147,0.16), rgba(140,122,230,0.10)); border-color:rgba(31,158,147,0.4);}
+.mission-icon{
+  width:46px;height:46px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,0.06);
+  color:var(--teal);
+}
+.mission-icon svg{width:24px;height:24px;}
+.mission-name{font-family:var(--font-display); font-size:19px; font-weight:600;}
+.mission-desc{font-size:13.5px; color:var(--muted); line-height:1.5; max-height:0; overflow:hidden; transition:max-height .3s ease, opacity .3s ease; opacity:0;}
+.mission-card.revealed .mission-desc{max-height:140px; opacity:1;}
+.mission-tap{font-size:11px; color:var(--muted); font-family:var(--font-mono); margin-top:auto;}
+.motivation-line{
+  margin-top:26px;
+  text-align:center;
+  font-family:var(--font-display);
+  font-size:clamp(20px,2.6vw,30px);
+  color:var(--amber);
+}
+
+/* ============================= SLIDE 2: QUIZ ============================= */
+.quiz-wrap{max-width:900px; margin:0 auto; width:100%;}
+.quiz-meta{display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;}
+.quiz-count{font-family:var(--font-mono); font-size:13px; color:var(--muted);}
+.quiz-track{width:100%; height:6px; background:rgba(255,255,255,0.08); border-radius:8px; overflow:hidden; margin-bottom:26px;}
+.quiz-track-fill{height:100%; background:linear-gradient(90deg,var(--teal),var(--violet)); transition:width .4s ease;}
+.quiz-question{font-size:clamp(22px,3vw,32px); font-weight:700; font-family:var(--font-display); margin-bottom:24px;}
+.quiz-options{display:flex; flex-direction:column; gap:12px;}
+.quiz-opt{
+  text-align:left;
+  background:var(--ink-soft);
+  border:1.5px solid rgba(255,255,255,0.08);
+  border-radius:var(--radius-md);
+  padding:16px 20px;
+  font-size:16px;
+  color:var(--paper);
+  font-weight:500;
+  transition:all .18s ease;
+  display:flex;
+  gap:14px;
+  align-items:flex-start;
+}
+.quiz-opt:hover:not([disabled]){border-color:var(--teal); background:rgba(31,158,147,0.08);}
+.quiz-opt .qletter{font-family:var(--font-mono); color:var(--muted); font-weight:700;}
+.quiz-opt.correct{border-color:var(--green); background:rgba(51,182,121,0.14);}
+.quiz-opt.incorrect{border-color:var(--coral); background:rgba(255,104,87,0.1);}
+.quiz-opt[disabled]{cursor:default;}
+.quiz-feedback{
+  margin-top:20px;
+  padding:16px 20px;
+  border-radius:var(--radius-md);
+  background:rgba(255,255,255,0.05);
+  border-left:4px solid var(--teal);
+  font-size:15px;
+  line-height:1.55;
+  display:none;
+}
+.quiz-feedback.show{display:block; animation:fadeUp .35s ease;}
+@keyframes fadeUp{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);}}
+.quiz-footer{margin-top:22px; display:flex; justify-content:space-between; align-items:center;}
+.quiz-score{font-family:var(--font-mono); font-size:13px; color:var(--teal);}
+
+/* ============================= SLIDE 3: CONNECT THE DOTS ============================= */
+.chain-wrap{max-width:1100px; margin:0 auto; width:100%;}
+.chain-flow{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px 6px;
+  align-items:center;
+  justify-content:center;
+}
+.chain-node{
+  font-family:var(--font-display);
+  font-weight:600;
+  font-size:14.5px;
+  padding:10px 16px;
+  border-radius:999px;
+  background:var(--ink-soft);
+  border:1.5px solid rgba(255,255,255,0.1);
+  color:var(--paper);
+  transition:all .2s ease;
+  white-space:nowrap;
+}
+.chain-node:hover{border-color:var(--teal);}
+.chain-node.active{background:var(--teal); color:#062723; border-color:var(--teal);}
+.chain-arrow{color:rgba(255,255,255,0.25); font-size:16px;}
+.chain-detail{
+  margin-top:26px;
+  min-height:110px;
+  background:var(--ink-soft);
+  border:1px solid rgba(255,255,255,0.08);
+  border-radius:var(--radius-lg);
+  padding:22px 26px;
+  display:flex;
+  align-items:center;
+  gap:18px;
+}
+.chain-detail .placeholder{color:var(--muted); font-size:15px;}
+.chain-detail-title{font-family:var(--font-display); font-weight:600; font-size:20px; color:var(--teal); min-width:180px;}
+.chain-detail-text{font-size:15.5px; line-height:1.6; color:var(--paper);}
+.chain-note{text-align:center; margin-top:18px; color:var(--muted); font-size:13.5px;}
+
+/* ============================= SLIDE 4: MINI CODE ============================= */
+.code-scene{display:grid; grid-template-columns:1.15fr 0.85fr; gap:28px; align-items:start; max-width:1200px; margin:0 auto; width:100%;}
+.code-block{
+  background:#0D1117;
+  border:1px solid rgba(255,255,255,0.08);
+  border-radius:var(--radius-lg);
+  padding:22px 24px;
+  font-family:var(--font-mono);
+  font-size:clamp(14px,1.5vw,18px);
+  line-height:2;
+  min-height:220px;
+}
+.code-line{opacity:0; transform:translateX(-8px); transition:all .4s ease; white-space:pre;}
+.code-line.shown{opacity:1; transform:translateX(0);}
+.code-line .kw{color:#ff8a80;}
+.code-line .fn{color:#82aaff;}
+.code-line .var{color:#c3e88d;}
+.code-line .str{color:#ffcb6b;}
+.code-line .num{color:#f78c6c;}
+.code-line .cm{color:#546374;}
+.code-controls{margin-top:20px;}
+.tags-row{display:flex; flex-wrap:wrap; gap:10px; margin-top:6px;}
+.concept-tag{
+  font-family:var(--font-mono);
+  font-size:13px;
+  padding:9px 14px;
+  border-radius:10px;
+  background:rgba(255,255,255,0.05);
+  border:1px solid rgba(255,255,255,0.09);
+  color:var(--muted);
+  transition:all .18s ease;
+}
+.concept-tag.enabled{color:var(--paper); border-color:rgba(255,255,255,0.2); cursor:pointer;}
+.concept-tag.enabled:hover{background:rgba(140,122,230,0.14); border-color:var(--violet);}
+.concept-tag.enabled[disabled]{cursor:pointer; pointer-events:auto;}
+.concept-tag:disabled{cursor:not-allowed;}
+.concept-tag.picked{background:var(--violet); color:#1c1240; border-color:var(--violet);}
+.code-explain-panel{
+  background:var(--ink-soft);
+  border:1px solid rgba(255,255,255,0.08);
+  border-radius:var(--radius-lg);
+  padding:24px;
+  min-height:260px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:10px;
+}
+.code-explain-panel h3{font-size:22px; color:var(--violet);}
+.code-explain-panel p{font-size:15px; line-height:1.6; color:var(--paper);}
+.code-explain-panel .placeholder{color:var(--muted); font-size:14.5px;}
+
+/* ============================= SLIDE 5: BIG QUESTION ============================= */
+#slide-5{align-items:center;}
+.bigq-title{text-align:center; font-size:clamp(24px,3.4vw,40px); font-family:var(--font-display); font-weight:700; margin:0 auto 8px; max-width:900px;}
+.pipeline{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  margin-top:40px;
+  flex-wrap:wrap;
+}
+.pipe-stage{
+  background:var(--ink-soft);
+  border:1.5px solid rgba(255,255,255,0.09);
+  border-radius:var(--radius-lg);
+  padding:22px 20px;
+  width:170px;
+  text-align:center;
+  opacity:0.15;
+  transform:translateY(14px) scale(0.92);
+  transition:all .5s cubic-bezier(.22,.61,.36,1);
+}
+.pipe-stage.shown{opacity:1; transform:translateY(0) scale(1); border-color:var(--teal);}
+.pipe-stage .stage-label{font-family:var(--font-display); font-weight:700; font-size:18px; margin-bottom:8px; color:var(--paper);}
+.pipe-stage .stage-desc{font-size:12.5px; color:var(--muted); line-height:1.4;}
+.pipe-arrow{color:rgba(255,255,255,0.2); font-size:22px; opacity:0.2; transition:opacity .5s ease;}
+.pipe-arrow.shown{opacity:1; color:var(--teal);}
+
+/* ============================= SLIDE 6: WHITEBOARD ============================= */
+#slide-6{padding-bottom:8px;}
+.wb-scene{flex:1; display:flex; flex-direction:column; min-height:0;}
+.wb-header{display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:10px;}
+.wb-counter{font-family:var(--font-mono); font-size:12.5px; color:var(--muted); background:rgba(255,255,255,0.05); padding:6px 12px; border-radius:999px; border:1px solid rgba(255,255,255,0.08);}
+.whiteboard-frame{
+  position:relative;
+  flex:1;
+  min-height:0;
+  background:linear-gradient(180deg, var(--frame), var(--frame-dark));
+  border-radius:22px;
+  padding:16px;
+  box-shadow:var(--shadow-soft);
+}
+.whiteboard-frame::before{
+  content:"";
+  position:absolute; inset:0;
+  border-radius:22px;
+  background:repeating-linear-gradient(115deg, rgba(255,255,255,0.06) 0 2px, transparent 2px 7px);
+  pointer-events:none;
+  opacity:0.5;
+}
+.whiteboard-surface{
+  position:relative;
+  width:100%;
+  height:100%;
+  background:
+    radial-gradient(ellipse at 20% 15%, rgba(0,0,0,0.03), transparent 45%),
+    radial-gradient(ellipse at 85% 80%, rgba(0,0,0,0.035), transparent 50%),
+    linear-gradient(135deg, #ffffff 0%, #f5f4ef 100%);
+  border-radius:12px;
+  box-shadow:inset 0 0 40px rgba(0,0,0,0.08), inset 0 2px 6px rgba(0,0,0,0.06);
+  cursor:crosshair;
+  overflow:hidden;
+}
+.whiteboard-surface.busy{cursor:default;}
+.wb-instructions{
+  position:absolute;
+  top:50%; left:50%;
+  transform:translate(-50%,-50%);
+  text-align:center;
+  pointer-events:none;
+  transition:opacity .4s ease;
+}
+.wb-instructions h3{font-family:var(--font-hand); font-size:clamp(30px,3.6vw,46px); color:#B9BEC7; font-weight:700;}
+.wb-instructions p{font-family:var(--font-hand); font-size:clamp(18px,2vw,24px); color:#C7CBD1; margin-top:2px;}
+.wb-mark{
+  position:absolute;
+  font-family:var(--font-hand);
+  font-weight:700;
+  color:#1F3A93;
+  font-size:clamp(22px,2.4vw,30px);
+  white-space:nowrap;
+  transform-origin:left center;
+  filter:drop-shadow(0 1px 0 rgba(0,0,0,0.05));
+}
+.wb-mark .caret{display:inline-block; width:2px; background:#1F3A93; margin-left:1px; animation:blink 0.9s steps(1) infinite;}
+.wb-mark.faded{opacity:0.32; filter:grayscale(0.3);}
+.wb-marker-icon{
+  position:absolute;
+  width:34px; height:34px;
+  border-radius:6px 6px 10px 10px;
+  background:linear-gradient(180deg, var(--coral), #c9392b);
+  bottom:16px; right:16px;
+  box-shadow:0 6px 14px rgba(0,0,0,0.35);
+  transform:rotate(38deg);
+  pointer-events:none;
+}
+.wb-marker-icon::after{content:""; position:absolute; top:-8px; left:11px; width:12px; height:10px; background:#8a8a8a; border-radius:2px 2px 0 0;}
+
+.wb-timer-dock{
+  position:absolute;
+  bottom:20px; left:50%;
+  transform:translate(-50%, 130%);
+  background:rgba(22,27,34,0.94);
+  border:1px solid rgba(255,255,255,0.1);
+  border-radius:20px;
+  padding:16px 26px;
+  display:flex;
+  align-items:center;
+  gap:22px;
+  box-shadow:var(--shadow-soft);
+  transition:transform .45s cubic-bezier(.22,.61,.36,1);
+  backdrop-filter:blur(10px);
+  max-width:92%;
+}
+.wb-timer-dock.show{transform:translate(-50%, 0%);}
+.timer-ring{position:relative; width:96px; height:96px; flex:none;}
+.timer-ring svg{width:100%; height:100%; transform:rotate(-90deg);}
+.timer-ring circle{fill:none; stroke-width:9;}
+.timer-ring .track{stroke:rgba(255,255,255,0.1);}
+.timer-ring .fg{stroke:var(--teal); stroke-linecap:round; transition:stroke-dashoffset .3s linear, stroke .3s ease;}
+.timer-num{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:var(--font-mono); font-weight:700; font-size:22px; color:var(--paper);}
+.timer-info{display:flex; flex-direction:column; gap:4px; min-width:170px;}
+.timer-status{font-family:var(--font-display); font-weight:600; font-size:16px; color:var(--amber);}
+.timer-hint{font-size:12.5px; color:var(--muted);}
+.timer-btns{display:flex; gap:6px; flex-wrap:wrap;}
+.timer-btns button{
+  background:rgba(255,255,255,0.07);
+  border:1px solid rgba(255,255,255,0.1);
+  color:var(--paper);
+  font-size:12px;
+  font-weight:600;
+  padding:8px 11px;
+  border-radius:9px;
+  transition:all .16s ease;
+}
+.timer-btns button:hover{background:rgba(255,255,255,0.14);}
+.timer-btns button.go{background:var(--teal); border-color:var(--teal); color:#062723;}
+
+.wb-reveal-dock{
+  position:absolute;
+  top:16px; right:16px;
+  width:min(360px, 88%);
+  max-height:calc(100% - 32px);
+  overflow-y:auto;
+  background:rgba(251,247,238,0.98);
+  color:#221c12;
+  border-radius:18px;
+  padding:20px 22px;
+  box-shadow:var(--shadow-soft);
+  transform:translateX(120%);
+  transition:transform .4s cubic-bezier(.22,.61,.36,1);
+}
+.wb-reveal-dock.show{transform:translateX(0);}
+.wb-reveal-dock h3{font-family:var(--font-display); font-size:22px; color:var(--teal-dim); margin-bottom:10px;}
+.wb-reveal-block{margin-bottom:12px;}
+.wb-reveal-block .lbl{font-family:var(--font-mono); font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:#8a7f66; margin-bottom:3px;}
+.wb-reveal-block .val{font-size:14.5px; line-height:1.55; color:#2b2418;}
+.wb-reveal-block pre{background:#221c12; color:#c3e88d; font-family:var(--font-mono); font-size:12.5px; padding:10px 12px; border-radius:8px; overflow-x:auto; margin:0;}
+.wb-reveal-close{margin-top:6px;}
+
+/* ============================= SLIDE 7: GUESS THE CODE ============================= */
+.guess-wrap{max-width:960px; margin:0 auto; width:100%;}
+.guess-meta{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;}
+.guess-grid{display:grid; grid-template-columns:1.1fr 0.9fr; gap:26px; align-items:start;}
+.guess-options{display:flex; flex-direction:column; gap:12px; margin-top:16px;}
+.guess-explain{margin-top:16px; padding:16px 18px; border-radius:var(--radius-md); background:rgba(255,255,255,0.05); border-left:4px solid var(--violet); font-size:14.5px; line-height:1.6; display:none;}
+.guess-explain.show{display:block; animation:fadeUp .35s ease;}
+
+/* ============================= SLIDE 8: FUNCTION MACHINE ============================= */
+.machine-wrap{max-width:1050px; margin:0 auto; width:100%; text-align:center;}
+.machine-examples{display:flex; gap:12px; justify-content:center; margin-bottom:30px; flex-wrap:wrap;}
+.machine-track{display:flex; align-items:center; justify-content:center; gap:0; flex-wrap:wrap; margin-top:10px;}
+.machine-box{
+  background:var(--ink-soft);
+  border:1.5px solid rgba(255,255,255,0.09);
+  border-radius:var(--radius-lg);
+  padding:26px 30px;
+  min-width:150px;
+  text-align:center;
+}
+.machine-box .mlabel{font-family:var(--font-mono); font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:8px;}
+.machine-box .mvalue{font-family:var(--font-mono); font-size:22px; font-weight:700; color:var(--paper); min-height:30px;}
+.machine-box.fn{background:linear-gradient(165deg, rgba(140,122,230,0.22), rgba(31,158,147,0.14)); border-color:var(--violet);}
+.machine-arrow-track{width:90px; height:3px; position:relative; margin:0 6px;}
+.machine-arrow-track::after{content:"→"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:26px; color:var(--muted); top:-14px;}
+.machine-token{
+  position:absolute;
+  top:-40px; left:0;
+  font-family:var(--font-mono);
+  font-weight:700;
+  background:var(--amber);
+  color:#3a2400;
+  padding:5px 10px;
+  border-radius:8px;
+  font-size:13px;
+  opacity:0;
+}
+.machine-chain-labels{display:flex; justify-content:center; gap:26px; margin-top:26px; flex-wrap:wrap;}
+.machine-chain-labels span{font-family:var(--font-mono); font-size:12.5px; color:var(--muted); padding:6px 12px; border-radius:8px; background:rgba(255,255,255,0.04);}
+
+/* ============================= SLIDE 9: MINI PROJECT ============================= */
+.project-wrap{display:grid; grid-template-columns:0.9fr 1.1fr; gap:30px; max-width:1150px; margin:0 auto; width:100%; align-items:start;}
+.project-steps{display:flex; flex-direction:column; gap:10px;}
+.project-step{
+  background:var(--ink-soft);
+  border:1.5px solid rgba(255,255,255,0.07);
+  border-radius:var(--radius-md);
+  padding:14px 16px;
+  opacity:0.3;
+  transition:all .35s ease;
+}
+.project-step.shown{opacity:1; border-color:rgba(255,255,255,0.14);}
+.project-step.current{border-color:var(--amber); background:rgba(255,178,56,0.08);}
+.project-step .pnum{font-family:var(--font-mono); color:var(--amber); font-size:12px; margin-bottom:4px;}
+.project-step .ptitle{font-family:var(--font-display); font-weight:600; font-size:16px; margin-bottom:3px;}
+.project-step .pdesc{font-size:13.5px; color:var(--muted); line-height:1.5;}
+.project-code{
+  background:#0D1117;
+  border:1px solid rgba(255,255,255,0.08);
+  border-radius:var(--radius-lg);
+  padding:20px 22px;
+  font-family:var(--font-mono);
+  font-size:14px;
+  line-height:1.8;
+  min-height:280px;
+  white-space:pre-wrap;
+  color:#c3e88d;
+}
+.project-code .ghost{color:#3a4250;}
+
+/* ============================= SLIDE 10: DEBUGGING ============================= */
+.debug-wrap{max-width:900px; margin:0 auto; width:100%;}
+.debug-meta{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;}
+.debug-code{
+  background:#1a1210;
+  border:1.5px solid rgba(255,104,87,0.35);
+  border-radius:var(--radius-lg);
+  padding:20px 22px;
+  font-family:var(--font-mono);
+  font-size:15px;
+  line-height:1.8;
+  white-space:pre;
+  color:#f2b8b5;
+}
+.debug-fixed{
+  background:#0f1a14;
+  border:1.5px solid rgba(51,182,121,0.4);
+  border-radius:var(--radius-lg);
+  padding:20px 22px;
+  font-family:var(--font-mono);
+  font-size:15px;
+  line-height:1.8;
+  white-space:pre;
+  color:#bce6c8;
+  margin-top:14px;
+  display:none;
+}
+.debug-fixed.show{display:block; animation:fadeUp .35s ease;}
+.debug-explain{margin-top:14px; padding:14px 18px; border-radius:var(--radius-md); background:rgba(255,255,255,0.05); font-size:14.5px; line-height:1.6; display:none;}
+.debug-explain.show{display:block; animation:fadeUp .35s ease;}
+
+/* ============================= SLIDE 11: RAPID FIRE ============================= */
+#slide-11{align-items:center;}
+.rapid-wrap{max-width:640px; margin:0 auto; width:100%; text-align:center;}
+.rapid-count{font-family:var(--font-mono); color:var(--muted); font-size:13px; margin-bottom:8px;}
+.rapid-concept{font-family:var(--font-display); font-size:clamp(38px,6vw,64px); font-weight:700; margin:14px 0 22px; color:var(--paper);}
+.rapid-timer-wrap{display:flex; justify-content:center; margin-bottom:22px;}
+.rapid-reveal{margin-top:20px; text-align:left; background:var(--ink-soft); border-radius:var(--radius-lg); padding:20px 24px; display:none;}
+.rapid-reveal.show{display:block; animation:fadeUp .35s ease;}
+.rapid-reveal .lbl{font-family:var(--font-mono); font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:3px;}
+.rapid-reveal .val{font-size:15px; line-height:1.6; margin-bottom:10px;}
+
+/* ============================= SLIDE 12: ACHIEVEMENT ============================= */
+#slide-12{align-items:center; text-align:center; position:relative; overflow:hidden;}
+.ach-title{font-size:clamp(34px,5.5vw,64px); font-weight:700;}
+.ach-sub{color:var(--muted); font-size:clamp(15px,1.6vw,19px); margin-top:8px; max-width:600px;}
+.ach-chips{
+  display:flex; flex-wrap:wrap; gap:10px; justify-content:center;
+  max-width:1000px; margin:30px auto 10px;
+}
+.ach-chip{
+  font-family:var(--font-mono);
+  font-size:13px;
+  padding:9px 15px;
+  border-radius:999px;
+  background:var(--ink-soft);
+  border:1px solid rgba(255,255,255,0.1);
+  color:var(--paper);
+  opacity:0;
+  transform:translateY(10px) scale(0.9);
+  animation:chipIn .5s cubic-bezier(.22,.61,.36,1) forwards;
+}
+@keyframes chipIn{to{opacity:1; transform:translateY(0) scale(1);}}
+.ach-lines{margin-top:26px; display:flex; flex-direction:column; gap:6px;}
+.ach-lines p{font-family:var(--font-display); font-size:clamp(18px,2.2vw,26px);}
+.ach-lines .l1{color:var(--amber);}
+.ach-lines .l2{color:var(--teal);}
+.confetti-piece{position:absolute; top:-20px; width:9px; height:14px; opacity:0.9; animation:fall linear forwards; border-radius:2px; z-index:0;}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg); opacity:0.2;}}
+
+/* ============================= MISC ============================= */
+.hide-explanations .reveal-content{display:none !important;}
+.sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0);}
+@media (max-width: 980px){
+  .mission-grid{grid-template-columns:repeat(2,1fr);}
+  .code-scene, .guess-grid, .project-wrap{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <div class="top-bar">
+    <div class="brand"><span class="dot"></span> تحدي الذاكرة البرمجي</div>
+    <div class="progress-pill">
+      <span id="progress-text">1 / 13</span>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:7.6%"></div></div>
+    </div>
+  </div>
+
+  <div class="slides-container" id="slides-container">
+
+    <!-- SLIDE 0 : TITLE -->
+    <section class="slide active" id="slide-0" data-index="0">
+      <div class="floating-tokens" aria-hidden="true">
+        <span class="ftoken" style="top:8%; left:8%; animation-delay:0s;">def</span>
+        <span class="ftoken" style="top:18%; left:82%; animation-delay:1.4s;">()</span>
+        <span class="ftoken" style="top:70%; left:12%; animation-delay:2.6s;">if</span>
+        <span class="ftoken" style="top:78%; left:78%; animation-delay:0.8s;">return</span>
+        <span class="ftoken" style="top:40%; left:4%; animation-delay:3.4s;">{ }</span>
+        <span class="ftoken" style="top:12%; left:46%; animation-delay:2s;">while</span>
+        <span class="ftoken" style="top:85%; left:45%; animation-delay:1s;">print()</span>
+      </div>
+      <div class="title-scene">
+        <div class="title-kicker">درس برمجة حي</div>
+        <h1 class="title-main">تحدي الذاكرة<br>البرمجي</h1>
+        <p class="title-sub">تفتكر افتكرت قد إيه؟</p>
+        <div class="title-code-strip">print("خلينا نشوف إيه اللي جوه دماغك")<span class="blink-cursor"></span></div>
+        <div class="btn-row" style="margin-top:18px;">
+          <button class="btn" id="btn-start" onclick="goToSlide(1)">إبدأ التحدي ←</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 1 : MISSION -->
+    <section class="slide" id="slide-1" data-index="1">
+      <div class="slide-eyebrow">مهمة النهاردة</div>
+      <h2 class="slide-title">دماغك فيها المعلومة من قبل كده.</h2>
+      <p class="slide-subtitle">إضغط على كل بطاقة مهمة عشان تشوف إحنا هنعمل إيه النهاردة — دي مراجعة مش اختبار.</p>
+      <div class="slide-body">
+        <div class="mission-grid" id="mission-grid"></div>
+        <p class="motivation-line">إنت عارف أكتر مما تتخيل.</p>
+      </div>
+    </section>
+
+    <!-- SLIDE 2 : QUIZ -->
+    <section class="slide" id="slide-2" data-index="2">
+      <div class="slide-eyebrow">إحماء الذاكرة السريع</div>
+      <h2 class="slide-title">جولة التذكر</h2>
+      <div class="slide-body">
+        <div class="quiz-wrap">
+          <div class="quiz-meta">
+            <span class="quiz-count" id="quiz-count">سؤال 1 / 10</span>
+            <span class="quiz-score" id="quiz-score">0 أجوبة</span>
+          </div>
+          <div class="quiz-track"><div class="quiz-track-fill" id="quiz-track-fill" style="width:10%"></div></div>
+          <p class="quiz-question" id="quiz-question"></p>
+          <div class="quiz-options" id="quiz-options"></div>
+          <div class="quiz-feedback reveal-content" id="quiz-feedback"></div>
+          <div class="quiz-footer">
+            <button class="btn ghost" id="quiz-restart" onclick="restartQuiz()">أبدأ الجولة من جديد</button>
+            <button class="btn" id="quiz-next" onclick="nextQuizQuestion()" disabled>السؤال الجاي ←</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3 : CONNECT THE DOTS -->
+    <section class="slide" id="slide-3" data-index="3">
+      <div class="slide-eyebrow">وصّل النقط</div>
+      <h2 class="slide-title">البرمجة نظام، مش كومة أوامر.</h2>
+      <p class="slide-subtitle">اضغط على أي مفهوم عشان تشوف إزاي مرتبط بكل حاجة.</p>
+      <div class="slide-body">
+        <div class="chain-wrap">
+          <div class="chain-flow" id="chain-flow"></div>
+          <div class="chain-detail" id="chain-detail">
+            <p class="placeholder">👆 اضغط على أي مفهوم فوق عشان تشوف دوره.</p>
+          </div>
+          <p class="chain-note">نفس الأفكار، نظام واحد مترابط — من المشكلة، للخطة، للكود الشغال.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4 : MINI CODE EXAMPLE -->
+    <section class="slide" id="slide-4" data-index="4">
+      <div class="slide-eyebrow">مثال كود صغير</div>
+      <h2 class="slide-title">نبنيه سطر سطر.</h2>
+      <div class="slide-body">
+        <div class="code-scene">
+          <div>
+            <div class="code-block" id="code-block"></div>
+            <div class="code-controls btn-row">
+              <button class="btn" id="code-reveal-btn" onclick="revealNextCodeLine()">كشف السطر الجاي ←</button>
+              <button class="btn ghost" onclick="restartCodeReveal()">إبدأ من جديد</button>
+            </div>
+            <div class="tags-row" id="code-tags"></div>
+          </div>
+          <div class="code-explain-panel reveal-content" id="code-explain-panel">
+            <p class="placeholder">كشف سطر، وبعدين اضغط على كلمة مميزة تحت عشان تفهم معناها.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5 : BIG QUESTION -->
+    <section class="slide" id="slide-5" data-index="5">
+      <div class="slide-eyebrow">السؤال الكبير</div>
+      <h2 class="bigq-title">بيحصل إيه بالظبط لما ننادي على function؟</h2>
+      <div class="slide-body">
+        <div class="pipeline" id="pipeline"></div>
+        <div class="btn-row" style="justify-content:center; margin-top:34px;">
+          <button class="btn" id="pipeline-btn" onclick="revealNextPipelineStage()">كشف المرحلة الجاية ←</button>
+          <button class="btn ghost" onclick="restartPipeline()">إبدأ من جديد</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6 : WHITEBOARD -->
+    <section class="slide" id="slide-6" data-index="6">
+      <div class="wb-scene">
+        <div class="wb-header">
+          <div>
+            <div class="slide-eyebrow" style="margin-bottom:2px;">لعبة الذاكرة على السبورة</div>
+            <h2 class="slide-title" style="font-size:clamp(22px,3vw,32px);">اختار مكان!</h2>
+            <p class="slide-subtitle" style="font-size:14px;">إضغط في أي مكان على السبورة الفاضية تحت.</p>
+          </div>
+          <div class="wb-counter reveal-content" id="wb-counter">مفاهيم استكشفتها: 0 من 27</div>
+        </div>
+        <div class="whiteboard-frame">
+          <div class="whiteboard-surface" id="whiteboard-surface">
+            <div class="wb-instructions" id="wb-instructions">
+              <h3>اختار مكان!</h3>
+              <p>إضغط أي مكان على السبورة.</p>
+            </div>
+            <div class="wb-marker-icon" aria-hidden="true"></div>
+            <div class="wb-reveal-dock" id="wb-reveal-dock"></div>
+            <div class="wb-timer-dock" id="wb-timer-dock">
+              <div class="timer-ring">
+                <svg viewBox="0 0 100 100">
+                  <circle class="track" cx="50" cy="50" r="42"></circle>
+                  <circle class="fg" id="wb-timer-circle" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="0"></circle>
+                </svg>
+                <div class="timer-num" id="wb-timer-num">45</div>
+              </div>
+              <div class="timer-info">
+                <div class="timer-status" id="wb-timer-status">اشرحه!</div>
+                <div class="timer-hint" id="wb-timer-hint">عندك 45 ثانية.</div>
+                <div class="timer-btns" id="wb-timer-btns">
+                  <button class="go" onclick="wbTimer.start()">إبدأ</button>
+                  <button onclick="wbTimer.pause()">أوقف</button>
+                  <button onclick="wbTimer.reset()">إعادة</button>
+                  <button onclick="wbTimer.adjust(-15)">−15s</button>
+                  <button onclick="wbTimer.adjust(15)">+15s</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="btn-row" style="justify-content:center; margin-top:14px;">
+          <button class="btn ghost" onclick="resetWhiteboard()">مسح السبورة</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7 : GUESS THE CODE -->
+    <section class="slide" id="slide-7" data-index="7">
+      <div class="slide-eyebrow">خمّن الكود</div>
+      <h2 class="slide-title">إيه اللي رايح في الفراغ؟</h2>
+      <div class="slide-body">
+        <div class="guess-wrap">
+          <div class="guess-meta">
+            <span class="quiz-count" id="guess-count">مثال 1 / 3</span>
+            <button class="btn ghost" onclick="nextGuessExample()">المثال الجاي →</button>
+          </div>
+          <div class="guess-grid">
+            <div class="code-block" id="guess-code" style="min-height:auto;"></div>
+            <div>
+              <div class="guess-options" id="guess-options"></div>
+              <div class="guess-explain reveal-content" id="guess-explain"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8 : FUNCTION MACHINE -->
+    <section class="slide" id="slide-8" data-index="8">
+      <div class="slide-eyebrow">ماكينة function</div>
+      <h2 class="slide-title">مدخلات. مخرجات.</h2>
+      <div class="slide-body">
+        <div class="machine-wrap">
+          <div class="machine-examples" id="machine-examples"></div>
+          <div class="machine-track">
+            <div class="machine-box" style="position:relative;">
+              <div class="mlabel">المدخل (argument)</div>
+              <div class="mvalue" id="machine-input">5</div>
+              <div class="machine-token" id="machine-token-1">5</div>
+            </div>
+            <div class="machine-arrow-track"></div>
+            <div class="machine-box fn">
+              <div class="mlabel">function</div>
+              <div class="mvalue" id="machine-fn-name">double(number)</div>
+            </div>
+            <div class="machine-arrow-track"></div>
+            <div class="machine-box">
+              <div class="mlabel">القيمة الراجعة (return value)</div>
+              <div class="mvalue" id="machine-output">—</div>
+            </div>
+          </div>
+          <div class="btn-row" style="justify-content:center; margin-top:22px;">
+            <button class="btn" onclick="runMachine()">شغّل الماكينة ▶</button>
+          </div>
+          <div class="machine-chain-labels">
+            <span>argument → الحاجة اللي بتدخلها</span>
+            <span>parameter → الاسم اللي بتستقبله الدالة</span>
+            <span>function → الشغلانة اللي بتتعمل</span>
+            <span>return value → اللي بيطلع برة تاني</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 9 : MINI PROJECT -->
+    <section class="slide" id="slide-9" data-index="9">
+      <div class="slide-eyebrow">مشروع صغير</div>
+      <h2 class="slide-title">اعمل آلة حاسبة صغيرة</h2>
+      <div class="slide-body">
+        <div class="project-wrap">
+          <div class="project-steps" id="project-steps"></div>
+          <div>
+            <div class="project-code" id="project-code"></div>
+            <div class="btn-row" style="margin-top:16px;">
+              <button class="btn amber" id="project-btn" onclick="revealNextProjectStep()">كشف الخطوة 1 ←</button>
+              <button class="btn ghost" onclick="restartProject()">إبدأ من جديد</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 10 : DEBUGGING -->
+    <section class="slide" id="slide-10" data-index="10">
+      <div class="slide-eyebrow">تحدي التصحيح (debugging)</div>
+      <h2 class="slide-title">تقدر تلاقي الbug؟</h2>
+      <div class="slide-body">
+        <div class="debug-wrap">
+          <div class="debug-meta">
+            <span class="quiz-count" id="debug-count">Bug 1 / 4</span>
+            <button class="btn ghost" onclick="nextDebugExample()">الbug الجاي →</button>
+          </div>
+          <div class="debug-code" id="debug-code"></div>
+          <div class="btn-row" style="margin-top:16px;">
+            <button class="btn coral" id="debug-reveal-btn" onclick="showDebugFix()">كشف التصحيح</button>
+          </div>
+          <div class="debug-fixed reveal-content" id="debug-fixed"></div>
+          <div class="debug-explain reveal-content" id="debug-explain"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 11 : RAPID FIRE -->
+    <section class="slide" id="slide-11" data-index="11">
+      <div class="slide-eyebrow">التحدي الأخير للذاكرة</div>
+      <h2 class="slide-title" style="text-align:center;">إطلاق سريع!</h2>
+      <div class="slide-body">
+        <div class="rapid-wrap">
+          <div class="rapid-count" id="rapid-count">مفهوم 1 / 10</div>
+          <div class="rapid-concept" id="rapid-concept-name">Variable</div>
+          <div class="rapid-timer-wrap">
+            <div class="timer-ring" style="width:120px;height:120px;">
+              <svg viewBox="0 0 100 100">
+                <circle class="track" cx="50" cy="50" r="42"></circle>
+                <circle class="fg" id="rf-timer-circle" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="0" style="stroke:var(--coral);"></circle>
+              </svg>
+              <div class="timer-num" id="rf-timer-num">10</div>
+            </div>
+          </div>
+          <div class="btn-row" style="justify-content:center;">
+            <button class="tbtn primary" id="rf-start-btn" onclick="rfTimer.start()" style="padding:12px 20px; font-size:14px;">إبدأ</button>
+            <button class="tbtn" onclick="rfTimer.reset()" style="padding:12px 20px; font-size:14px;">إعادة</button>
+            <button class="btn violet" onclick="revealRapidFire()">إيه اللي افتكرته؟</button>
+            <button class="btn" onclick="nextRapidFire()">المفهوم الجاي →</button>
+          </div>
+          <div class="rapid-reveal reveal-content" id="rapid-reveal"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 12 : ACHIEVEMENT -->
+    <section class="slide" id="slide-12" data-index="12">
+      <div class="slide-body" style="align-items:center;">
+        <div class="slide-eyebrow" style="text-align:center;">تقدُّم</div>
+        <h2 class="ach-title">شوف إنت عارف قد إيه!</h2>
+        <p class="ach-sub">كل اللي فات ده طلع من ذاكرتك النهاردة.</p>
+        <div class="ach-chips" id="ach-chips"></div>
+        <div class="ach-lines">
+          <p class="l1">إنت مش بتبدأ من الصفر.</p>
+          <p class="l2">إنت بتبني عقل المبرمج بتاعك.</p>
+        </div>
+        <div class="btn-row" style="justify-content:center; margin-top:26px;">
+          <button class="btn" onclick="playAgain()">إلعب تاني</button>
+          <button class="btn violet" onclick="startNewChallenge()">إبدأ تحدي جديد</button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="teacher-bar">
+    <button class="tbtn" onclick="prevSlide()" id="tb-prev" title="السابق (←)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> السابق
+    </button>
+    <button class="tbtn" onclick="nextSlide()" id="tb-next" title="التالي (→)">
+      التالي <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+    </button>
+    <button class="tbtn" onclick="goToSlide(0)" title="الرئيسية">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg> الرئيسية
+    </button>
+    <div class="tbar-sep"></div>
+    <button class="tbtn" onclick="restartCurrentActivity()" title="إعادة النشاط الحالي">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 1 3 6.7"/><path d="M3 4v6h6"/></svg> إعادة النشاط
+    </button>
+    <button class="tbtn" onclick="resetWhiteboard()" title="مسح السبورة">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 18l6-6"/></svg> مسح السبورة
+    </button>
+    <div class="tbar-sep"></div>
+    <button class="tbtn" id="tb-mute" onclick="toggleMute()" title="كتم / إلغاء كتم الصوت">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/></svg> <span id="tb-mute-label">الصوت شغال</span>
+    </button>
+    <button class="tbtn" onclick="toggleFullscreen()" title="ملء الشاشة">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg> ملء الشاشة
+    </button>
+    <button class="tbtn" id="tb-explain" onclick="toggleExplanations()" title="إظهار/إخفاء الشروحات">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg> <span id="tb-explain-label">إخفاء الشروحات</span>
+    </button>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   DATA (جميع النصوص بالعامية المصرية مع الحفاظ على المصطلحات البرمجية بالإنجليزية)
+   ============================================================ */
+
+const TOTAL_SLIDES = 13;
+let currentSlide = 0;
+let explanationsVisible = true;
+let soundEnabled = true;
+
+const MISSIONS = [
+  {name:"تذكر", icon:"brain", desc:"إستخرج الأفكار اللي اتعلمتها من قبل من ذاكرتك."},
+  {name:"اشرح", icon:"chat", desc:"قول المفهوم بكلماتك الخاصة بصوت عالي."},
+  {name:"ربط", icon:"nodes", desc:"شوف الأفكار بتتربط مع بعضها إزاي في نظام واحد."},
+  {name:"حل", icon:"puzzle", desc:"إستخدم اللي تعرفه عشان تحل تحديات صغيرة."},
+  {name:"إبتكر", icon:"spark", desc:"حوّل معرفتك لبرنامج صغير شغال."}
+];
+
+const MISSION_ICONS = {
+  brain:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5h1v2h6v-2h1a3 3 0 0 0 2-5 3 3 0 0 0-2-5 3 3 0 0 0-3-3z"/><path d="M12 4v16"/></svg>',
+  chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.9 8.4 8.5 8.5 0 0 1-3.8-.9L3 20l1.1-4.7A8.4 8.4 0 1 1 21 11.5z"/></svg>',
+  nodes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="6" r="2.4"/><circle cx="19" cy="6" r="2.4"/><circle cx="12" cy="18" r="2.4"/><path d="M6.7 8l4 8M17.3 8l-4 8M7.4 6h9.2"/></svg>',
+  puzzle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v3a2 2 0 1 1 0 4v4H5a2 2 0 1 0 0 4h4v-3a2 2 0 1 1 4 0v3h4a2 2 0 1 0 0-4h-3v-4a2 2 0 1 0-4 0V3z"/></svg>',
+  spark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l1.8 5.6L19 9l-5.2 1.9L12 16l-1.8-5.1L5 9l5.2-1.4z"/><path d="M19 16l.8 2.3L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.7z"/></svg>'
+};
+
+const QUIZ = [
+  {q:"variable بتعمل إيه؟", options:[
+    {t:"بتخزن قيمة نقدر نستخدمها ونغيرها بعدين", correct:true, fb:"بالظبط! variable زي علبة عليها ليبل بتخزن معلومات."},
+    {t:"بتطبع نص على الشاشة", correct:false, fb:"مش كده — دي شغلانة print(). ال variable بتخزن معلومات."},
+    {t:"بتكرر مجموعة من الأوامر", correct:false, fb:"تقريبًا — دي شغلانة loop. ال variable بتخزن."}
+  ]},
+  {q:"input() بتدي إيه؟", options:[
+    {t:"طريقة نبعت بيه معلومات برة", correct:false, fb:"قريب! إرسال معلومات برة ده print(). input() بتجيب معلومات جوة."},
+    {t:"طريقة ناخد بها معلومات بيكتبها المستخدم", correct:true, fb:"بالظبط! input() بتخلي البرنامج يسأل ويستنى الرد."},
+    {t:"رقم عشوائي كل مرة", correct:false, fb:"محاولة حلوة — input() بتجيب اللي بيكتبه المستخدم."}
+  ]},
+  {q:"print() بتعمل إيه؟", options:[
+    {t:"بتعرض معلومات على الشاشة", correct:true, fb:"بالظبط! print() هي الطريقة اللي البرنامج بيكلمنا بيها."},
+    {t:"بتخزن معلومات للمستقبل", correct:false, fb:"تقريبًا — ده أشبه بـ variable. print() بتعرض الحاجات دلوقتي."},
+    {t:"بتمسح معلومات", correct:false, fb:"لا — print() بتعرض، مبتسحش أي حاجة."}
+  ]},
+  {q:"function هي إيه؟", options:[
+    {t:"كتلة أوامر قابلة لإعادة الإستخدام بتعمل شغلانة معينة", correct:true, fb:"بالظبط! اكتبها مرة، استخدمها أي عدد مرات."},
+    {t:"نوع من الـ variable", correct:false, fb:"تفكير كويس، بس function أشبه ببرنامج صغير جوه البرنامج."},
+    {t:"مكان لتخزين قائمة من القيم", correct:false, fb:"ده أشبه بـ list. function هي مجموعة أوامر."}
+  ]},
+  {q:"parameter بيعمل إيه؟", options:[
+    {t:"اسم مؤقت للمعلومات اللي function بتستقبلها", correct:true, fb:"بالظبط! زي مكان مكتوب عليه انتظار قيمة."},
+    {t:"بيطبع الإجابة النهائية", correct:false, fb:"مش كده — الطباعة حاجة تانية. parameter بيحمل المعلومات الداخلة."},
+    {t:"هو الإجابة اللي function بترجعها", correct:false, fb:"قريب — دي return value. parameter للمعلومات الداخلة."}
+  ]},
+  {q:"return بتعمل إيه؟", options:[
+    {t:"بترجع نتيجة من function عشان نستخدمها برة", correct:true, fb:"بالظبط! return بتسلم الإجابة عشان نستخدمها."},
+    {t:"بتعرض نص على الشاشة", correct:false, fb:"تقريبًا — ده print(). return بترجع قيمة بس."},
+    {t:"بتوقف البرنامج كله", correct:false, fb:"تخمين كويس، بس return بترجع من function بس."}
+  ]},
+  {q:"loop هي إيه؟", options:[
+    {t:"كود بيتكرر أكتر من مرة", correct:true, fb:"بالظبط! loops بتوفر علينا كتابة نفس الكود مرارًا."},
+    {t:"طريقة لتخزين حاجات كتير بالترتيب", correct:false, fb:"قريب — تخزين حاجات كتير ده list. loop بتكرر الأوامر."},
+    {t:"سؤال بيسأله البرنامج للمستخدم", correct:false, fb:"لا — ده input(). loop بتكرر الكود."}
+  ]},
+  {q:"if statement بيساعدنا في إيه؟", options:[
+    {t:"يتخذ قرار ويشغل كود مختلف حسب الموقف", correct:true, fb:"بالظبط! if بتخلي البرنامج يختار."},
+    {t:"يكرر كود كتير", correct:false, fb:"تقريبًا — دي شغلانة loop. if للقرارات."},
+    {t:"يخزن قائمة من القيم", correct:false, fb:"محاولة حلوة، ده list. if للقرارات."}
+  ]},
+  {q:"list هي إيه؟", options:[
+    {t:"رقم واحد بيتغيرش", correct:false, fb:"لا — ده قيمة ثابتة. list بتضم حاجات كتير."},
+    {t:"مجموعة مرتبة بتضم قيم كتير", correct:true, fb:"بالظبط! list زي صف من العلب المسمّاة."},
+    {t:"كتلة أوامر قابلة لإعادة الإستخدام", correct:false, fb:"ده أشبه بـ function. list مجموعة قيم."}
+  ]},
+  {q:"debugging هي إيه؟", options:[
+    {t:"كتابة برنامج جديد من الأول", correct:false, fb:"قريب، بس كتابة كود جديد مش debugging."},
+    {t:"إيجاد وإصلاح الأخطاء في الكود", correct:true, fb:"بالظبط! كل مبرمج بيعمل debugging — ده طبيعي."},
+    {t:"مسح كل الكود والبدء من جديد", correct:false, fb:"غريزة حلوة للإصلاح، لكن debugging معناه إيجاد وإصلاح الغلطة."}
+  ]}
+];
+
+const CHAIN = [
+  {name:"Programming", exp:"إعطاء الكمبيوتر تعليمات واضحة خطوة بخطوة."},
+  {name:"المشكلة", exp:"الحاجة اللي بنحاول نحلها — كل برنامج بيبدأ منها."},
+  {name:"Algorithm", exp:"خطة خطوة بخطوة لحل المشكلة قبل كتابة أي كود."},
+  {name:"Pseudocode / Flowchart", exp:"طرق لرسم الخطة بكلمات بسيطة أو أشكال."},
+  {name:"Python", exp:"لغة البرمجة اللي بنستخدمها لتحويل الخطة لكود شغال."},
+  {name:"Variables", exp:"علب عليها ليبل بتخزن معلومات أثناء تشغيل البرنامج."},
+  {name:"Input", exp:"معلومات بتدخل للبرنامج، غالبًا بيكتبها المستخدم."},
+  {name:"Logic", exp:"المنطق اللي البرنامج بيفكر بيه عشان يقرر الخطوة الجاية."},
+  {name:"Conditions", exp:"فحوصات زي if بتخلي البرنامج يختار بين مسارات مختلفة."},
+  {name:"Loops", exp:"أوامر بتتكرر عشان منكتبش نفس الكود كذا مرة."},
+  {name:"Functions", exp:"كتل أوامر قابلة لإعادة الإستخدام كل واحدة بتعمل شغلانة واضحة."},
+  {name:"Parameters", exp:"أسماء مؤقتة للمعلومات اللي function بتستقبلها."},
+  {name:"Return values", exp:"الإجابة اللي function بترجعها بعد ما تخلص شغلها."},
+  {name:"Output", exp:"اللي البرنامج يظهره لنا في الآخر — النتيجة اللي كنا عايزينها."}
+];
+
+// Whiteboard concept pool with full details
+const CONCEPTS = [
+ {name:"Variable", idea:"Variable هي علبة عليها ليبل بتخزن قيمة نقدر نستخدمها ونغيرها.", think:"زي برطمان عليه اسم تقدّر تحط حاجة جواه وتستبدلها بعدين.", python:"age = 12", challenge:"لو بعدين كتبنا age = 13 هيحصل إيه؟"},
+ {name:"Input", idea:"input() بتخلي البرنامج يسأل سؤال ويستنى رد.", think:"زي إن البرنامج يرفع إيده ويسألك حاجة.", python:'name = input("What is your name? ")', challenge:"input() دايمًا بترجع إيه — نص ولا رقم؟"},
+ {name:"Output", idea:"Output هي اللي البرنامج بيظهرها، غالبًا بـ print().", think:"زي لما البرنامج يكلمك أخيرًا.", python:'print("Hello!")', challenge:"إيه الفرق بين output و return value؟"},
+ {name:"Data Type", idea:"Data type بتقول لنوع المعلومة، زي رقم أو نص.", think:"زي تصنيف البريد: رسائل، أرقام، طرود.", python:"type(5)  # int", challenge:"'5' بين علامات تنصيص ونفس الرقم 5 هل هما نفس الـ data type؟"},
+ {name:"Function", idea:"Function هي كتلة أوامر قابلة لإعادة الإستخدام بتعمل شغلانة محددة.", think:"زي ماكينة: تديلها حاجة، تشتغل، وترجعلك حاجة.", python:'def greet(name):\n    print("Hello", name)', challenge:"لو نادينا greet('Sara') هيحصل إيه؟"},
+ {name:"Parameter", idea:"Parameter هو اسم مؤقت للمعلومات اللي function بتستقبلها.", think:"زي مكان مكتوب عليه انتظار حاجة تدخل جواه.", python:"def double(number):", challenge:"في double(number) إيه هو الـ parameter؟"},
+ {name:"Argument", idea:"Argument هي القيمة الفعلية اللي بنديها للـ function لما نناديها.", think:"لو parameter هو المكان، يبقى argument هي اللي بتحطها فيه.", python:"double(5)   # 5 هي الـ argument", challenge:"في square(9) إيه هو الـ argument؟"},
+ {name:"Return", idea:"return بترجع نتيجة من function عشان نستخدمها في مكان تاني.", think:"زي ماكينة الوجبات الخفيفة بتديك حاجة بعد ما تدوس زر.", python:"return number * 2", challenge:"إيه الفرق بين return و print؟"},
+ {name:"If Statement", idea:"if statement بتخلي البرنامج يتخذ قرار ويختار.", think:"زي مفترق طرق — البرنامج بيختار طريق على حسب شرط.", python:'if age >= 13:\n    print("Teenager")', challenge:"لو الشرط طلع غلط هيحصل إيه للكود؟"},
+ {name:"While Loop", idea:"while loop بتكرر الكود طالما الشرط صح.", think:"زي ما تقول 'فضل شغال لحد ما أقولك وقف.'", python:"while count < 5:\n    count = count + 1", challenge:"إيه اللي ممكن يحصل لو الشرط مبقاش غلط أبدًا؟"},
+ {name:"List", idea:"List هي مجموعة مرتبة بتضم قيم كتير.", think:"زي صف من العلب المصطفة جنب بعض.", python:'fruits = ["apple", "banana", "cherry"]', challenge:"إزاي تجيب أول عنصر في الـ list؟"},
+ {name:"Operator", idea:"Operator بيعمل حاجة على القيم، زي الجمع أو المقارنة.", think:"زي أداة بتشتغل على أرقام أو نصوص.", python:"total = 4 + 5", challenge:"== بتعمل إيه بالظبط؟"},
+ {name:"Logical Operator", idea:"Logical operators زي and, or, not بتركب أو بتعكس الشروط true/false.", think:"زي دمج سؤالين بنعم/لا في سؤال واحد أكبر.", python:"if age > 10 and age < 14:", challenge:"إمتى نستخدم or بدل and؟"},
+ {name:"Algorithm", idea:"Algorithm هي خطة خطوة بخطوة لحل مشكلة.", think:"زي وصفة طبخ: خطوات واضحة عشان توصل لهدف.", python:"# 1. Get numbers\n# 2. Add them\n# 3. Show result", challenge:"ممكن خوارزميتين مختلفتين يحلوا نفس المشكلة؟"},
+ {name:"Pseudocode", idea:"Pseudocode هي طريقة لرسم الكود بكلمات بسيطة قبل كتابته.", think:"زي رسمة أولية قبل ما ترسم اللوحة النهائية.", python:"# GET number\n# IF number > 0 THEN say positive", challenge:"ليه نخطط بـ pseudocode قبل ما نكتب Python؟"},
+ {name:"Flowchart", idea:"Flowchart هي رسمة بتبين الخطوات والقرارات في خوارزمية.", think:"زي خريطة لكل الطرق اللي ممكن البرنامج يمشي فيها.", python:null, challenge:"إيه الشكل اللي بيمثل القرار في الـ flowchart؟"},
+ {name:"Debugging", idea:"Debugging هي إيجاد وإصلاح الأخطاء في الكود.", think:"زي محقق بيدور على أدلة عشان يعرف الغلطة فين.", python:"def add(a, b):\n    return a + b  # fixed: added the missing colon", challenge:"أول حاجة تفحصها لما الكود مشتغلش؟"},
+ {name:"Problem Solving", idea:"Problem Solving يعني إكتشف إزاي توصل من التحدي للحل.", think:"كل برنامج بيبدأ بمشكلة حقيقية حد عاوز يحلها.", python:null, challenge:"أول خطوة لما تواجه مشكلة صعبة؟"},
+ {name:"Decomposition", idea:"Decomposition هي تقسيم المشكلة الكبيرة لأجزاء صغيرة.", think:"زي تقطيع البيتزا لشرائح تقدّم أكلها.", python:null, challenge:"إزاي تقسم 'بناء آلة حاسبة' لخطوات صغيرة؟"},
+ {name:"Binary", idea:"Binary هو نظام عددي بستخدم 0 و 1 بس — اللغة اللي الكمبيوتر بيفهمها.", think:"زي مفتاح إضاءة عليه تشغيل وإطفاء بس.", python:null, challenge:"3 أرقام ثنائية قد إيه قيمة ممكن تمثل؟"},
+ {name:"CPU", idea:"CPU هي 'مخ' الكمبيوتر اللي بتنفذ التعليمات.", think:"زي الطاهي في المطبخ، بيمشي على الوصفة خطوة.", python:null, challenge:"إيه اسم التعليمات اللي الـ CPU بتنفذها؟"},
+ {name:"Memory", idea:"Memory هي المكان اللي الكمبيوتر بيخزن فيه معلومات الشغل.", think:"زي مكتبك وانت شغال — فيه الحاجات اللي قدامك.", python:null, challenge:"الـ Memory بتحصلها إيه لما تقفل الكمبيوتر؟"},
+ {name:"Silicon", idea:"Silicon هي المادة اللي بتتعمل منها شرائح الكمبيوتر.", think:"زي الصلصال اللي بتتعمل منه الأواني.", python:null, challenge:"ليه الكمبيوتر محتاج مادة تقدر تشتغل كمفتاح صغير؟"},
+ {name:"Transistor", idea:"Transistor هو مفتاح صغير جدًا بيفتح ويقفل التيار.", think:"الملايين من المفاتيح دي هي اللي تخلي الكمبيوتر 'يفكر'.", python:null, challenge:"المفتاح on/off إزاي بيرتبط بالـ binary؟"},
+ {name:"ENIAC", idea:"ENIAC كان واحد من أول كمبيوترات إلكترونية عامة في الأربعينات.", think:"كان بياخد أوضة كاملة، لكن تليفونك النهاردة أقوى منه بكتير.", python:null, challenge:"إيه الفرق بين الكمبيوتر الحديث و ENIAC؟"},
+ {name:"Scratch", idea:"Scratch هي لغة برمجة بصرية بتركب فيها مكعبات بدل ما تكتب كود.", think:"زي تركيب مكعبات تعليمات زي البازل.", python:null, challenge:"حاجة أسهل في Scratch عن Python، وحاجة أصعب؟"},
+ {name:"Python", idea:"Python لغة برمجة سهلة القراءة ومناسبة للمبتدئين.", think:"زي لغة البشر والكمبيوتر يقدر يفهمها بسهولة.", python:'print("Hello, world!")', challenge:"كلمة مفتاحية في Python إنت عارفها؟"}
+];
+
+const GUESS_EXAMPLES = [
+ {code:['def double(number):', '    _________', '', 'print(double(5))'],
+  options:[
+    {t:'return number * 2', correct:true},
+    {t:'print(number * 2)', correct:false},
+    {t:'input(number * 2)', correct:false}
+  ],
+  explain:"return بترجع الرقم المضاعف عشان print(double(5)) يبقى عنده حاجة يعرضها. print(number * 2) هيعرض الإجابة جوه الـ function بس — الـ print اللي برة مفيش حاجة ترجعله، فهيظهر None."
+ },
+ {code:['def is_even(n):', '    if n % 2 == 0:', '        _________', '    else:', '        return False', '', 'print(is_even(4))'],
+  options:[
+    {t:'return True', correct:true},
+    {t:'print(True)', correct:false},
+    {t:'return n', correct:false}
+  ],
+  explain:"لازم نرجع True بـ return عشان print(is_even(4)) يعرض النتيجة. print(True) هيعرضها جوه الـ function بس — الـ print اللي برة هيظهر None."
+ },
+ {code:['def greet(name):', '    return "Hello, " + _________', '', 'print(greet("Sara"))'],
+  options:[
+    {t:'name', correct:true},
+    {t:'"name"', correct:false},
+    {t:'greet', correct:false}
+  ],
+  explain:'name بتشير للقيمة الفعلية للـ parameter ("Sara"). لو كتبنا "name" بين علامات تنصيص فهي النص literal مش القيمة اللي دخلت.'
+ }
+];
+
+const MACHINE_EXAMPLES = [
+  {label:"double(5)", fnName:"double(number)", arg:"5", compute:n=>Number(n)*2},
+  {label:"square(4)", fnName:"square(number)", arg:"4", compute:n=>Number(n)*Number(n)},
+  {label:"greet(\"Ali\")", fnName:"greet(name)", arg:'"Ali"', compute:n=>'"Hello, ' + n.replace(/"/g,'') + '"'}
+];
+let machineIndex = 0;
+
+const PROJECT_STEPS = [
+  {title:"خد رقمين", desc:"إطلب من المستخدم رقمين بـ input() وخزنهم في variables.", code:'num1 = float(input("First number: "))\nnum2 = float(input("Second number: "))'},
+  {title:"إختار العملية", desc:"إسأل أي عملية عايز — جمع، طرح، ضرب، قسمة.", code:'operation = input("Choose + - * or /: ")'},
+  {title:"إعمل function", desc:"إكتب function بتاخد الرقمين والعملية وتحسب الناتج.", code:'def calculate(a, b, op):\n    if op == "+":\n        return a + b\n    elif op == "-":\n        return a - b'},
+  {title:"إرجع النتيجة", desc:"خلّي function ترجع الناتج بـ return مش تطبعه جوه.", code:'    elif op == "*":\n        return a * b\n    elif op == "/":\n        return a / b'},
+  {title:"اطبع النتيجة", desc:"نادي على function، خزن الناتج، واطبعه للمستخدم.", code:'answer = calculate(num1, num2, operation)\nprint("Result:", answer)'}
+];
+
+const DEBUG_BUGS = [
+  {broken:"def add(a, b)\n    return a + b", fixed:"def add(a, b):\n    return a + b", explain:"تعريف function محتاج نقطتين : في آخر السطر بتاع def قبل ما تبدأ الكود جوه."},
+  {broken:'def greet(name):\nprint("Hello", name)', fixed:'def greet(name):\n    print("Hello", name)', explain:"السطر اللي جوه function لازم يكون مسافة بادئة (indentation). من غيرها Python مش هيعرف إنه تابع لـ greet."},
+  {broken:'if age = 13:\n    print("You are a teenager")', fixed:'if age == 13:\n    print("You are a teenager")', explain:"= بتاع تعيين قيمة. عشان نقارن بنحتاج == (يساوي يساوي)."},
+  {broken:'def square(n):\n    return n * n\n\nresult = square\nprint(result)', fixed:'def square(n):\n    return n * n\n\nresult = square(4)\nprint(result)', explain:"square من غير () بتشير للـ function نفسها مش بتشغّلها. إضافة (4) هي اللي بتناديها وتمرر لها قيمة."}
+];
+
+const RAPID_FIRE = ["Variable","Function","Parameter","Return","Loop","If Statement","List","Input","Output","Debugging"];
+
+/* ============================================================
+   AUDIO (tiny synth, no external files)
+   ============================================================ */
+let audioCtx = null;
+function getCtx(){ if(!audioCtx){ try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; } } return audioCtx; }
+function playTone(freq, duration, type, gainVal){
+  if(!soundEnabled) return;
+  const ctx = getCtx(); if(!ctx) return;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type || 'sine';
+  osc.frequency.value = freq;
+  gain.gain.value = gainVal || 0.06;
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start();
+  gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+  osc.stop(ctx.currentTime + duration + 0.02);
+}
+function sndClick(){ playTone(520, 0.08, 'sine', 0.05); }
+function sndCorrect(){ playTone(660,0.1,'sine',0.06); setTimeout(()=>playTone(880,0.14,'sine',0.06),90); }
+function sndIncorrect(){ playTone(220,0.18,'sawtooth',0.04); }
+function sndMarker(){ playTone(340,0.05,'square',0.02); }
+function sndTimerEnd(){ playTone(500,0.12,'triangle',0.06); setTimeout(()=>playTone(350,0.22,'triangle',0.06),120); }
+function sndAchievement(){ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>playTone(f,0.22,'sine',0.05), i*110)); }
+
+/* ============================================================
+   NAVIGATION (نفس الكود لم يتغير)
+   ============================================================ */
+function goToSlide(i){
+  if(i < 0 || i >= TOTAL_SLIDES) return;
+  document.getElementById('slide-'+currentSlide).classList.remove('active');
+  if(currentSlide === 6) leaveWhiteboard();
+  currentSlide = i;
+  document.getElementById('slide-'+currentSlide).classList.add('active');
+  updateProgress();
+  sndClick();
+  if(currentSlide === 12) renderAchievement();
+}
+function nextSlide(){ goToSlide(currentSlide+1); }
+function prevSlide(){ goToSlide(currentSlide-1); }
+function updateProgress(){
+  document.getElementById('progress-text').textContent = (currentSlide+1)+' / '+TOTAL_SLIDES;
+  document.getElementById('progress-fill').style.width = (((currentSlide+1)/TOTAL_SLIDES)*100)+'%';
+  document.getElementById('tb-prev').disabled = currentSlide===0;
+  document.getElementById('tb-next').disabled = currentSlide===TOTAL_SLIDES-1;
+}
+
+document.addEventListener('keydown', function(e){
+  if(e.key === 'ArrowRight'){ nextSlide(); }
+  else if(e.key === 'ArrowLeft'){ prevSlide(); }
+  else if(e.key === 'Home'){ goToSlide(0); }
+  else if(e.key === 'End'){ goToSlide(TOTAL_SLIDES-1); }
+  else if(e.key === 'Escape'){ if(document.fullscreenElement){ document.exitFullscreen(); } }
+});
+
+/* ============================================================
+   TEACHER CONTROLS (نفس الكود لم يتغير)
+   ============================================================ */
+function toggleMute(){
+  soundEnabled = !soundEnabled;
+  document.getElementById('tb-mute-label').textContent = soundEnabled ? 'الصوت شغال' : 'الصوت مكتوم';
+  document.getElementById('tb-mute').classList.toggle('active-toggle', !soundEnabled);
+}
+function toggleFullscreen(){
+  if(!document.fullscreenElement){ document.documentElement.requestFullscreen().catch(()=>{}); }
+  else{ document.exitFullscreen(); }
+}
+function toggleExplanations(){
+  explanationsVisible = !explanationsVisible;
+  document.body.classList.toggle('hide-explanations', !explanationsVisible);
+  document.getElementById('tb-explain-label').textContent = explanationsVisible ? 'إخفاء الشروحات' : 'إظهار الشروحات';
+  document.getElementById('tb-explain').classList.toggle('active-toggle', !explanationsVisible);
+}
+function restartCurrentActivity(){
+  switch(currentSlide){
+    case 1: renderMissions(); break;
+    case 2: restartQuiz(); break;
+    case 3: renderChain(); break;
+    case 4: restartCodeReveal(); break;
+    case 5: restartPipeline(); break;
+    case 6: resetWhiteboard(); break;
+    case 7: restartGuess(); break;
+    case 8: machineIndex=0; renderMachineExamples(); resetMachineDisplay(); break;
+    case 9: restartProject(); break;
+    case 10: restartDebug(); break;
+    case 11: restartRapidFire(); break;
+    case 12: renderAchievement(); break;
+  }
+  sndClick();
+}
+
+/* ============================================================
+   SLIDE 1 : MISSION (نفس الكود مع نصوص مترجمة بالفعل)
+   ============================================================ */
+function renderMissions(){
+  const grid = document.getElementById('mission-grid');
+  grid.innerHTML = '';
+  MISSIONS.forEach(m=>{
+    const card = document.createElement('div');
+    card.className = 'mission-card';
+    card.tabIndex = 0;
+    card.innerHTML = `<div class="mission-icon">${MISSION_ICONS[m.icon]}</div>
+      <div class="mission-name">${m.name}</div>
+      <div class="mission-desc">${m.desc}</div>
+      <div class="mission-tap">إضغط للكشف</div>`;
+    function toggle(){ card.classList.toggle('revealed'); sndClick(); }
+    card.addEventListener('click', toggle);
+    card.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggle(); }});
+    grid.appendChild(card);
+  });
+}
+
+/* ============================================================
+   SLIDE 2 : QUIZ (نفس الكود مع نصوص مترجمة)
+   ============================================================ */
+let quizIndex = 0;
+let quizAnswered = 0;
+function renderQuizQuestion(){
+  const item = QUIZ[quizIndex];
+  document.getElementById('quiz-count').textContent = `سؤال ${quizIndex+1} / ${QUIZ.length}`;
+  document.getElementById('quiz-track-fill').style.width = (((quizIndex+1)/QUIZ.length)*100)+'%';
+  document.getElementById('quiz-question').textContent = item.q;
+  const optWrap = document.getElementById('quiz-options');
+  optWrap.innerHTML = '';
+  const letters = ['أ','ب','ج'];
+  item.options.forEach((opt, idx)=>{
+    const btn = document.createElement('button');
+    btn.className = 'quiz-opt';
+    btn.innerHTML = `<span class="qletter">${letters[idx]}</span><span>${opt.t}</span>`;
+    btn.addEventListener('click', ()=>selectQuizAnswer(idx));
+    optWrap.appendChild(btn);
+  });
+  document.getElementById('quiz-feedback').classList.remove('show');
+  document.getElementById('quiz-feedback').textContent = '';
+  document.getElementById('quiz-next').disabled = true;
+  document.getElementById('quiz-next').textContent = quizIndex === QUIZ.length-1 ? 'إنهاء الجولة →' : 'السؤال الجاي →';
+}
+function selectQuizAnswer(idx){
+  const item = QUIZ[quizIndex];
+  const buttons = document.querySelectorAll('#quiz-options .quiz-opt');
+  if(buttons[0].disabled) return;
+  buttons.forEach((b,i)=>{
+    b.disabled = true;
+    if(item.options[i].correct) b.classList.add('correct');
+    else if(i===idx) b.classList.add('incorrect');
+  });
+  const fb = document.getElementById('quiz-feedback');
+  fb.textContent = item.options[idx].fb;
+  fb.classList.add('show');
+  if(item.options[idx].correct) sndCorrect(); else sndIncorrect();
+  quizAnswered++;
+  document.getElementById('quiz-score').textContent = quizAnswered+' أجوبة';
+  document.getElementById('quiz-next').disabled = false;
+}
+function nextQuizQuestion(){
+  if(quizIndex < QUIZ.length-1){ quizIndex++; renderQuizQuestion(); }
+  else{ goToSlide(3); }
+}
+function restartQuiz(){ quizIndex = 0; quizAnswered = 0; document.getElementById('quiz-score').textContent = '0 أجوبة'; renderQuizQuestion(); }
+
+/* ============================================================
+   SLIDE 3 : CONNECT THE DOTS (نفس الكود مع نصوص مترجمة)
+   ============================================================ */
+function renderChain(){
+  const flow = document.getElementById('chain-flow');
+  flow.innerHTML = '';
+  CHAIN.forEach((c, idx)=>{
+    const node = document.createElement('button');
+    node.className = 'chain-node';
+    node.textContent = c.name;
+    node.addEventListener('click', ()=>selectChainNode(idx));
+    flow.appendChild(node);
+    if(idx < CHAIN.length-1){
+      const arrow = document.createElement('span');
+      arrow.className = 'chain-arrow';
+      arrow.textContent = '→';
+      flow.appendChild(arrow);
+    }
+  });
+  document.getElementById('chain-detail').innerHTML = '<p class="placeholder">👆 اضغط على أي مفهوم فوق عشان تشوف دوره.</p>';
+}
+function selectChainNode(idx){
+  document.querySelectorAll('.chain-node').forEach((n,i)=>n.classList.toggle('active', i===idx));
+  const c = CHAIN[idx];
+  document.getElementById('chain-detail').innerHTML = `<div class="chain-detail-title">${c.name}</div><div class="chain-detail-text">${c.exp}</div>`;
+  sndClick();
+}
+
+/* ============================================================
+   SLIDE 4 : MINI CODE (نفس الكود)
+   ============================================================ */
+const CODE_LINES = [
+  {html:'<span class="kw">def</span> <span class="fn">square</span>(number):', tag:'function'},
+  {html:'    <span class="kw">return</span> number * number', tag:'return'},
+  {html:'<span class="var">result</span> = square(<span class="num">5</span>)', tag:'variable'},
+  {html:'<span class="fn">print</span>(result)', tag:'output'}
+];
+const CODE_TAGS = [
+  {key:'function', label:'function', title:'function', body:"square هي function — كتلة أوامر قابلة لإعادة الإستخدام ليها اسم."},
+  {key:'parameter', label:'parameter', title:'parameter', body:"number هو الـ parameter — اسم مؤقت للقيمة اللي داخلة."},
+  {key:'argument', label:'argument', title:'argument', body:"5 هي الـ argument — القيمة الفعلية اللي بنديها لـ square لما نناديها."},
+  {key:'return', label:'return value', title:'return value', body:"number * number بيتحسب وبيترجع برة بـ return."},
+  {key:'variable', label:'variable', title:'variable', body:"result هي variable بتخزن القيمة اللي square بترجعها."},
+  {key:'output', label:'output', title:'output', body:"print(result) هو الـ output — اللي بيظهر على الشاشة في الآخر."}
+];
+let codeRevealCount = 0;
+function renderCodeBlock(){
+  const block = document.getElementById('code-block');
+  block.innerHTML = CODE_LINES.map((l,i)=>`<div class="code-line" id="code-line-${i}">${l.html}</div>`).join('');
+  const tagsWrap = document.getElementById('code-tags');
+  tagsWrap.innerHTML = CODE_TAGS.map(t=>`<button class="concept-tag" id="tag-${t.key}" disabled>${t.label}</button>`).join('');
+  document.getElementById('code-explain-panel').innerHTML = '<p class="placeholder">كشف سطر، وبعدين اضغط على كلمة مميزة تحت عشان تفهم معناها.</p>';
+  document.getElementById('code-reveal-btn').disabled = false;
+  document.getElementById('code-reveal-btn').textContent = 'كشف السطر الجاي ←';
+}
+const TAG_UNLOCKS = [ ['function'], ['return','parameter','argument'], ['variable'], ['output'] ];
+function revealNextCodeLine(){
+  if(codeRevealCount >= CODE_LINES.length) return;
+  document.getElementById('code-line-'+codeRevealCount).classList.add('shown');
+  (TAG_UNLOCKS[codeRevealCount]||[]).forEach(key=>{
+    const tag = document.getElementById('tag-'+key);
+    tag.disabled = false;
+    tag.classList.add('enabled');
+    tag.onclick = ()=>selectCodeTag(key);
+  });
+  codeRevealCount++;
+  sndMarker();
+  if(codeRevealCount >= CODE_LINES.length){
+    document.getElementById('code-reveal-btn').disabled = true;
+    document.getElementById('code-reveal-btn').textContent = 'كل السطور ظهرت';
+  }
+}
+function selectCodeTag(key){
+  document.querySelectorAll('.concept-tag').forEach(t=>t.classList.remove('picked'));
+  document.getElementById('tag-'+key).classList.add('picked');
+  const t = CODE_TAGS.find(x=>x.key===key);
+  document.getElementById('code-explain-panel').innerHTML = `<h3>${t.title}</h3><p>${t.body}</p>`;
+  sndClick();
+}
+function restartCodeReveal(){
+  codeRevealCount = 0;
+  renderCodeBlock();
+}
+
+/* ============================================================
+   SLIDE 5 : BIG QUESTION PIPELINE (نفس الكود مع نصوص مترجمة)
+   ============================================================ */
+const PIPELINE = [
+  {label:'المدخل', desc:'الـ argument اللي بتدخل، زي 5.'},
+  {label:'الـ function', desc:'الـ function بتنادي وتبدأ تشتغل.'},
+  {label:'التنفيذ', desc:'الكود جوه الـ function بيشتغل باستخدام الـ parameter.'},
+  {label:'الإرجاع', desc:'return بترجع الناتج برة.'},
+  {label:'النتيجة', desc:'القيمة المرجعة جاهزة للاستخدام أو الطباعة.'}
+];
+let pipelineCount = 0;
+function renderPipeline(){
+  const wrap = document.getElementById('pipeline');
+  wrap.innerHTML = '';
+  PIPELINE.forEach((s, i)=>{
+    const stage = document.createElement('div');
+    stage.className = 'pipe-stage';
+    stage.id = 'pipe-'+i;
+    stage.innerHTML = `<div class="stage-label">${s.label}</div><div class="stage-desc">${s.desc}</div>`;
+    wrap.appendChild(stage);
+    if(i < PIPELINE.length-1){
+      const arrow = document.createElement('div');
+      arrow.className = 'pipe-arrow';
+      arrow.id = 'pipe-arrow-'+i;
+      arrow.textContent = '→';
+      wrap.appendChild(arrow);
+    }
+  });
+  document.getElementById('pipeline-btn').disabled = false;
+  document.getElementById('pipeline-btn').textContent = 'كشف المرحلة الجاية ←';
+}
+function revealNextPipelineStage(){
+  if(pipelineCount >= PIPELINE.length) return;
+  document.getElementById('pipe-'+pipelineCount).classList.add('shown');
+  if(pipelineCount>0) document.getElementById('pipe-arrow-'+(pipelineCount-1)).classList.add('shown');
+  pipelineCount++;
+  sndClick();
+  if(pipelineCount >= PIPELINE.length){
+    document.getElementById('pipeline-btn').disabled = true;
+    document.getElementById('pipeline-btn').textContent = 'كل المراحل ظهرت';
+  }
+}
+function restartPipeline(){ pipelineCount = 0; renderPipeline(); }
+
+/* ============================================================
+   SLIDE 6 : WHITEBOARD (نفس الكود)
+   ============================================================ */
+let usedConceptIndices = [];
+let boardMarkCount = 0;
+let wbActiveConcept = null;
+
+function resetWhiteboard(){
+  usedConceptIndices = [];
+  boardMarkCount = 0;
+  document.querySelectorAll('.wb-mark').forEach(el=>el.remove());
+  document.getElementById('wb-instructions').style.opacity = '1';
+  document.getElementById('wb-counter').textContent = `مفاهيم استكشفتها: 0 / ${CONCEPTS.length}`;
+  hideWbTimer();
+  hideWbReveal();
+  wbActiveConcept = null;
+  sndClick();
+}
+function leaveWhiteboard(){
+  wbTimer.pause();
+}
+function pickRandomConcept(){
+  if(usedConceptIndices.length >= CONCEPTS.length){ usedConceptIndices = []; }
+  let pool = CONCEPTS.map((c,i)=>i).filter(i=>!usedConceptIndices.includes(i));
+  const pick = pool[Math.floor(Math.random()*pool.length)];
+  usedConceptIndices.push(pick);
+  return CONCEPTS[pick];
+}
+document.getElementById('whiteboard-surface').addEventListener('click', function(e){
+  if(e.target.closest('.wb-timer-dock') || e.target.closest('.wb-reveal-dock')) return;
+  const rect = this.getBoundingClientRect();
+  let xPct = ((e.clientX - rect.left) / rect.width) * 100;
+  let yPct = ((e.clientY - rect.top) / rect.height) * 100;
+  xPct = Math.min(78, Math.max(6, xPct));
+  yPct = Math.min(80, Math.max(8, yPct));
+  const concept = pickRandomConcept();
+  wbActiveConcept = concept;
+  writeConceptOnBoard(concept, xPct, yPct);
+  boardMarkCount++;
+  document.getElementById('wb-counter').textContent = `مفاهيم استكشفتها: ${boardMarkCount>CONCEPTS.length?CONCEPTS.length:boardMarkCount} / ${CONCEPTS.length}`;
+  document.getElementById('wb-instructions').style.opacity = '0';
+  hideWbReveal();
+  showWbTimer();
+  wbTimer.reset();
+});
+function writeConceptOnBoard(concept, xPct, yPct){
+  document.querySelectorAll('.wb-mark').forEach(el=>el.classList.add('faded'));
+  const el = document.createElement('div');
+  el.className = 'wb-mark';
+  const rot = (Math.random()*6-3).toFixed(1);
+  el.style.left = xPct+'%';
+  el.style.top = yPct+'%';
+  el.style.transform = `rotate(${rot}deg)`;
+  el.innerHTML = '<span class="caret"></span>';
+  document.getElementById('whiteboard-surface').appendChild(el);
+  const text = concept.name;
+  let i = 0;
+  sndMarker();
+  const interval = setInterval(()=>{
+    if(i >= text.length){ clearInterval(interval); return; }
+    const caret = el.querySelector('.caret');
+    caret.insertAdjacentText('beforebegin', text[i]);
+    i++;
+  }, 55);
+}
+
+/* --- Whiteboard timer --- */
+function makeCircularTimer(opts){
+  const circumference = 2*Math.PI*42;
+  let remaining = opts.duration;
+  let total = opts.duration;
+  let intervalId = null;
+  function render(){
+    const pct = Math.max(0, remaining/total);
+    opts.circleEl.style.strokeDashoffset = (circumference*(1-pct)).toFixed(1);
+    opts.numEl.textContent = Math.max(0, Math.ceil(remaining));
+    opts.circleEl.style.stroke = remaining <= 10 ? 'var(--coral)' : (opts.color||'var(--teal)');
+  }
+  function tick(){
+    remaining -= 0.1;
+    if(remaining <= 0){
+      remaining = 0; render(); pause();
+      if(opts.onComplete) opts.onComplete();
+      return;
+    }
+    render();
+  }
+  function start(){ if(intervalId) return; if(remaining<=0){ return;} intervalId = setInterval(tick, 100); if(opts.onStart) opts.onStart(); }
+  function pause(){ if(intervalId){ clearInterval(intervalId); intervalId = null; if(opts.onPause) opts.onPause(); } }
+  function reset(newDuration){ pause(); total = newDuration || opts.duration; remaining = total; render(); if(opts.onReset) opts.onReset(); }
+  function adjust(delta){ total = Math.max(5, total+delta); remaining = Math.max(0, Math.min(total, remaining+delta)); render(); }
+  circumference && (opts.circleEl.setAttribute('stroke-dasharray', circumference.toFixed(1)));
+  render();
+  return {start, pause, reset, adjust, get remaining(){return remaining;}};
+}
+
+const wbTimer = makeCircularTimer({
+  duration:45,
+  circleEl: document.getElementById('wb-timer-circle'),
+  numEl: document.getElementById('wb-timer-num'),
+  onStart(){ document.getElementById('wb-timer-status').textContent = 'اشرحه!'; },
+  onPause(){},
+  onReset(){
+    document.getElementById('wb-timer-status').textContent = 'اشرحه!';
+    document.getElementById('wb-timer-hint').textContent = `عندك ${Math.ceil(wbTimer.remaining)} ثانية.`;
+  },
+  onComplete(){
+    sndTimerEnd();
+    document.getElementById('wb-timer-status').textContent = "الوقت خلص!";
+    document.getElementById('wb-timer-hint').textContent = 'إيه اللي افتكرته؟';
+    showWbRevealButtonState();
+  }
+});
+function showWbTimer(){
+  document.getElementById('wb-timer-dock').classList.add('show');
+  document.getElementById('wb-timer-status').textContent = 'اشرحه!';
+  document.getElementById('wb-timer-hint').textContent = 'عندك 45 ثانية.';
+}
+function hideWbTimer(){
+  wbTimer.pause();
+  document.getElementById('wb-timer-dock').classList.remove('show');
+}
+function showWbRevealButtonState(){
+  const btns = document.getElementById('wb-timer-btns');
+  btns.innerHTML = `<button class="go" onclick="revealWbExplanation()">كشف الشرح</button>
+    <button onclick="wbTimer.reset(); showWbTimer();">حاول تاني</button>`;
+}
+function revealWbExplanation(){
+  if(!wbActiveConcept) return;
+  const c = wbActiveConcept;
+  const dock = document.getElementById('wb-reveal-dock');
+  dock.innerHTML = `
+    <h3>${c.name}</h3>
+    <div class="wb-reveal-block"><div class="lbl">الفكرة</div><div class="val">${c.idea}</div></div>
+    <div class="wb-reveal-block"><div class="lbl">شبهها بـ</div><div class="val">${c.think}</div></div>
+    ${c.python ? `<div class="wb-reveal-block"><div class="lbl">Python</div><pre>${escapeHtml(c.python)}</pre></div>` : ''}
+    <div class="wb-reveal-block"><div class="lbl">تحدي</div><div class="val">${c.challenge}</div></div>
+    <div class="btn-row wb-reveal-close">
+      <button class="btn ghost" style="padding:10px 16px; font-size:13px;" onclick="hideWbReveal()">إغلاق</button>
+    </div>
+    <div class="btn-row" style="margin-top:10px;">
+      <button class="btn amber" style="padding:10px 16px; font-size:13px;" onclick="pickAnotherSpotHint()">طالب تاني — اختار مكان تاني</button>
+    </div>`;
+  dock.classList.add('show');
+  sndClick();
+}
+function hideWbReveal(){ document.getElementById('wb-reveal-dock').classList.remove('show'); }
+function pickAnotherSpotHint(){
+  hideWbReveal();
+  hideWbTimer();
+  document.getElementById('wb-instructions').style.opacity = '0.55';
+}
+function escapeHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ============================================================
+   SLIDE 7 : GUESS THE CODE (نفس الكود مع نصوص مترجمة)
+   ============================================================ */
+let guessIndex = 0;
+function renderGuessExample(){
+  const item = GUESS_EXAMPLES[guessIndex];
+  document.getElementById('guess-count').textContent = `مثال ${guessIndex+1} / ${GUESS_EXAMPLES.length}`;
+  document.getElementById('guess-code').innerHTML = item.code.map(l=>`<div class="code-line shown">${escapeHtml(l)}</div>`).join('');
+  const optWrap = document.getElementById('guess-options');
+  optWrap.innerHTML = '';
+  item.options.forEach((opt, idx)=>{
+    const btn = document.createElement('button');
+    btn.className = 'quiz-opt';
+    btn.innerHTML = `<span class="qletter">${String.fromCharCode(65+idx)}</span><span style="font-family:var(--font-mono);">${escapeHtml(opt.t)}</span>`;
+    btn.addEventListener('click', ()=>selectGuessOption(idx));
+    optWrap.appendChild(btn);
+  });
+  document.getElementById('guess-explain').classList.remove('show');
+}
+function selectGuessOption(idx){
+  const item = GUESS_EXAMPLES[guessIndex];
+  const buttons = document.querySelectorAll('#guess-options .quiz-opt');
+  if(buttons[0].disabled) return;
+  buttons.forEach((b,i)=>{
+    b.disabled = true;
+    if(item.options[i].correct) b.classList.add('correct');
+    else if(i===idx) b.classList.add('incorrect');
+  });
+  if(item.options[idx].correct) sndCorrect(); else sndIncorrect();
+  const ex = document.getElementById('guess-explain');
+  ex.textContent = item.explain;
+  ex.classList.add('show');
+}
+function nextGuessExample(){
+  guessIndex = (guessIndex+1) % GUESS_EXAMPLES.length;
+  renderGuessExample();
+}
+function restartGuess(){ guessIndex = 0; renderGuessExample(); }
+
+/* ============================================================
+   SLIDE 8 : FUNCTION MACHINE (نفس الكود مع نصوص مترجمة)
+   ============================================================ */
+function renderMachineExamples(){
+  const wrap = document.getElementById('machine-examples');
+  wrap.innerHTML = '';
+  MACHINE_EXAMPLES.forEach((ex, idx)=>{
+    const btn = document.createElement('button');
+    btn.className = 'tbtn' + (idx===machineIndex ? ' primary' : '');
+    btn.style.padding = '10px 16px';
+    btn.style.fontSize = '13.5px';
+    btn.textContent = ex.label;
+    btn.onclick = ()=>{ machineIndex = idx; renderMachineExamples(); resetMachineDisplay(); sndClick(); };
+    wrap.appendChild(btn);
+  });
+}
+function resetMachineDisplay(){
+  const ex = MACHINE_EXAMPLES[machineIndex];
+  document.getElementById('machine-input').textContent = ex.arg;
+  document.getElementById('machine-fn-name').textContent = ex.fnName;
+  document.getElementById('machine-output').textContent = '—';
+}
+function runMachine(){
+  const ex = MACHINE_EXAMPLES[machineIndex];
+  const outEl = document.getElementById('machine-output');
+  outEl.style.transition = 'none';
+  outEl.style.opacity = '0.2';
+  sndMarker();
+  setTimeout(()=>{
+    const result = ex.compute(ex.arg.replace(/"/g,''));
+    outEl.textContent = result;
+    outEl.style.transition = 'opacity .3s ease';
+    outEl.style.opacity = '1';
+    outEl.style.color = 'var(--green)';
+    sndCorrect();
+    setTimeout(()=>{ outEl.style.color = 'var(--paper)'; }, 900);
+  }, 380);
+}
+
+/* ============================================================
+   SLIDE 9 : MINI PROJECT (نفس الكود مع نصوص مترجمة)
+   ============================================================ */
+let projectStepCount = 0;
+function renderProjectSteps(){
+  const wrap = document.getElementById('project-steps');
+  wrap.innerHTML = PROJECT_STEPS.map((s,i)=>`
+    <div class="project-step" id="pstep-${i}">
+      <div class="pnum">خطوة ${i+1}</div>
+      <div class="ptitle">${s.title}</div>
+      <div class="pdesc">${s.desc}</div>
+    </div>`).join('');
+  document.getElementById('project-code').innerHTML = '<span class="ghost"># الآلة الحاسبة هتظهر هنا خطوة خطوة…</span>';
+  document.getElementById('project-btn').disabled = false;
+  document.getElementById('project-btn').textContent = 'كشف الخطوة 1 ←';
+}
+function revealNextProjectStep(){
+  if(projectStepCount >= PROJECT_STEPS.length) return;
+  document.querySelectorAll('.project-step').forEach(s=>s.classList.remove('current'));
+  const stepEl = document.getElementById('pstep-'+projectStepCount);
+  stepEl.classList.add('shown','current');
+  const codeSoFar = PROJECT_STEPS.slice(0, projectStepCount+1).map(s=>s.code).join('\n');
+  document.getElementById('project-code').textContent = codeSoFar;
+  projectStepCount++;
+  sndClick();
+  if(projectStepCount >= PROJECT_STEPS.length){
+    document.getElementById('project-btn').disabled = true;
+    document.getElementById('project-btn').textContent = 'الآلة الحاسبة جاهزة! 🎉';
+  } else {
+    document.getElementById('project-btn').textContent = `كشف الخطوة ${projectStepCount+1} ←`;
+  }
+}
+function restartProject(){ projectStepCount = 0; renderProjectSteps(); }
+
+/* ============================================================
+   SLIDE 10 : DEBUGGING (نفس الكود مع نصوص مترجمة)
+   ============================================================ */
+let debugIndex = 0;
+function renderDebugExample(){
+  const item = DEBUG_BUGS[debugIndex];
+  document.getElementById('debug-count').textContent = `Bug ${debugIndex+1} / ${DEBUG_BUGS.length}`;
+  document.getElementById('debug-code').textContent = item.broken;
+  document.getElementById('debug-fixed').classList.remove('show');
+  document.getElementById('debug-explain').classList.remove('show');
+  document.getElementById('debug-reveal-btn').disabled = false;
+}
+function showDebugFix(){
+  const item = DEBUG_BUGS[debugIndex];
+  document.getElementById('debug-fixed').textContent = item.fixed;
+  document.getElementById('debug-fixed').classList.add('show');
+  document.getElementById('debug-explain').textContent = item.explain;
+  document.getElementById('debug-explain').classList.add('show');
+  document.getElementById('debug-reveal-btn').disabled = true;
+  sndCorrect();
+}
+function nextDebugExample(){
+  debugIndex = (debugIndex+1) % DEBUG_BUGS.length;
+  renderDebugExample();
+}
+function restartDebug(){ debugIndex = 0; renderDebugExample(); }
+
+/* ============================================================
+   SLIDE 11 : RAPID FIRE (نفس الكود مع نصوص مترجمة)
+   ============================================================ */
+let rapidIndex = 0;
+function renderRapidFire(){
+  document.getElementById('rapid-count').textContent = `مفهوم ${rapidIndex+1} / ${RAPID_FIRE.length}`;
+  document.getElementById('rapid-concept-name').textContent = RAPID_FIRE[rapidIndex];
+  document.getElementById('rapid-reveal').classList.remove('show');
+  rfTimer.reset();
+}
+const rfTimer = makeCircularTimer({
+  duration:10,
+  circleEl: document.getElementById('rf-timer-circle'),
+  numEl: document.getElementById('rf-timer-num'),
+  color:'var(--coral)',
+  onComplete(){ sndTimerEnd(); }
+});
+function revealRapidFire(){
+  const name = RAPID_FIRE[rapidIndex];
+  const c = CONCEPTS.find(x=>x.name===name || x.name.toLowerCase()===name.toLowerCase());
+  const rev = document.getElementById('rapid-reveal');
+  if(c){
+    rev.innerHTML = `<div class="lbl">الفكرة</div><div class="val">${c.idea}</div>${c.python?`<div class="lbl">Python</div><div class="val" style="font-family:var(--font-mono); color:var(--green);">${escapeHtml(c.python)}</div>`:''}`;
+  } else {
+    rev.innerHTML = `<div class="val">أحسن! إفتكرت المعلومة.</div>`;
+  }
+  rev.classList.add('show');
+}
+function nextRapidFire(){
+  rapidIndex = (rapidIndex+1) % RAPID_FIRE.length;
+  renderRapidFire();
+}
+function restartRapidFire(){ rapidIndex = 0; renderRapidFire(); }
+
+/* ============================================================
+   SLIDE 12 : ACHIEVEMENT (نفس الكود مع نصوص مترجمة)
+   ============================================================ */
+function renderAchievement(){
+  const exploredNames = usedConceptIndices.map(i=>CONCEPTS[i].name);
+  const allNames = Array.from(new Set([...exploredNames, ...RAPID_FIRE]));
+  const list = allNames.length ? allNames : CONCEPTS.slice(0,10).map(c=>c.name);
+  const wrap = document.getElementById('ach-chips');
+  wrap.innerHTML = list.map((n,i)=>`<span class="ach-chip" style="animation-delay:${i*0.06}s;">${n}</span>`).join('');
+  spawnConfetti();
+  sndAchievement();
+}
+function spawnConfetti(){
+  const slide = document.getElementById('slide-12');
+  document.querySelectorAll('.confetti-piece').forEach(el=>el.remove());
+  const colors = ['#1F9E93','#FF6857','#FFB238','#8C7AE6','#33B679'];
+  for(let i=0;i<50;i++){
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.left = Math.random()*100+'%';
+    piece.style.background = colors[Math.floor(Math.random()*colors.length)];
+    piece.style.animationDuration = (2.4+Math.random()*2)+'s';
+    piece.style.animationDelay = (Math.random()*1.2)+'s';
+    slide.appendChild(piece);
+    setTimeout(()=>piece.remove(), 6000);
+  }
+}
+function playAgain(){
+  fullReset();
+  goToSlide(0);
+}
+function startNewChallenge(){
+  quizIndex=0; quizAnswered=0; document.getElementById('quiz-score').textContent='0 أجوبة';
+  resetWhiteboard();
+  restartRapidFire();
+  goToSlide(2);
+}
+function fullReset(){
+  quizIndex=0; quizAnswered=0;
+  document.getElementById('quiz-score').textContent = '0 أجوبة';
+  renderQuizQuestion();
+  renderMissions();
+  renderChain();
+  codeRevealCount=0; renderCodeBlock();
+  pipelineCount=0; renderPipeline();
+  resetWhiteboard();
+  guessIndex=0; renderGuessExample();
+  machineIndex=0; renderMachineExamples(); resetMachineDisplay();
+  projectStepCount=0; renderProjectSteps();
+  debugIndex=0; renderDebugExample();
+  rapidIndex=0; renderRapidFire();
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+function init(){
+  renderMissions();
+  renderQuizQuestion();
+  renderChain();
+  renderCodeBlock();
+  renderPipeline();
+  document.getElementById('wb-counter').textContent = `مفاهيم استكشفتها: 0 / ${CONCEPTS.length}`;
+  renderGuessExample();
+  renderMachineExamples();
+  resetMachineDisplay();
+  renderProjectSteps();
+  renderDebugExample();
+  renderRapidFire();
+  updateProgress();
+}
+init();
+</script>
+</body>
+</html>
